@@ -58,6 +58,15 @@ if (catalog['MetadataHash'] == 'b816365475bb69cb7d34c8d97f47968163fa32bc3b45d08b
     # 0.59 retains the previous editable field identities and template variables.
     catalog['ImportVersions'] = dict(verified_versions)
     catalog['ImportVersions']['bec4e275b3c4e3a2abf2e71d45027962f847ceea3c9acf9f9395ce72f3a24d45'] = '0.55.7502726'
+if (catalog['MetadataHash'] == '5149ffeb30ba6e9fe8f6d06e1eb64bd52c6ee18edebdba8d0e6de480b6832be6'
+        and catalog['Version'] == '0.60.7568465'
+        and reference_hash == '77e04ec1042af17bd9b5862993e683edea446a510262fdad9fe592f30d757555'):
+    # 0.60 retains all previously verified editable fields and template variables.
+    catalog['ImportVersions'] = dict(verified_versions)
+    catalog['ImportVersions'].update({
+        'bec4e275b3c4e3a2abf2e71d45027962f847ceea3c9acf9f9395ce72f3a24d45': '0.55.7502726',
+        'b816365475bb69cb7d34c8d97f47968163fa32bc3b45d08b42629b3b25481644': '0.59.7546613',
+    })
 if out.exists():
     previous = json.loads(out.read_text('utf-8'))
     if previous.get('Npcs') == catalog['Npcs'] and previous.get('Prompts') == catalog['Prompts']:
