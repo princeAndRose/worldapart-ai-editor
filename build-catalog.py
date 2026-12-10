@@ -67,6 +67,16 @@ if (catalog['MetadataHash'] == '5149ffeb30ba6e9fe8f6d06e1eb64bd52c6ee18edebdba8d
         'bec4e275b3c4e3a2abf2e71d45027962f847ceea3c9acf9f9395ce72f3a24d45': '0.55.7502726',
         'b816365475bb69cb7d34c8d97f47968163fa32bc3b45d08b42629b3b25481644': '0.59.7546613',
     })
+if (catalog['MetadataHash'] == '5c9bc2b62bd398eddad0739c2519c0e8b265e7955b6e3aeaa90f09e505e0ef1b'
+        and catalog['Version'] == '0.64.7594682'
+        and reference_hash == '327beaac95949b066020d76c02183c1c70762e83caf8202c41a723edc5efbc8c'):
+    # 0.64 adds background-only records; existing editable data is unchanged.
+    catalog['ImportVersions'] = dict(verified_versions)
+    catalog['ImportVersions'].update({
+        'bec4e275b3c4e3a2abf2e71d45027962f847ceea3c9acf9f9395ce72f3a24d45': '0.55.7502726',
+        'b816365475bb69cb7d34c8d97f47968163fa32bc3b45d08b42629b3b25481644': '0.59.7546613',
+        '5149ffeb30ba6e9fe8f6d06e1eb64bd52c6ee18edebdba8d0e6de480b6832be6': '0.60.7568465',
+    })
 if out.exists():
     previous = json.loads(out.read_text('utf-8'))
     if previous.get('Npcs') == catalog['Npcs'] and previous.get('Prompts') == catalog['Prompts']:
