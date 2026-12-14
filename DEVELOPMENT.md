@@ -1,5 +1,22 @@
 # 从源码构建
 
+## 灵枢 1.0 Preview 4
+
+先用下文的步骤生成 `catalog.json` 和 `portraits.zip`。前端使用 React、TypeScript 和 Vite，桌面程序需要 Windows x64、.NET Framework 4.8 和 WebView2。常规开发构建和测试见 [LingShu/README.md](LingShu/README.md)。
+
+工坊包与本机预览包分开构建。准备已解压的 [经典版 0.4.7](https://github.com/princeAndRose/worldapart-ai-editor/releases/tag/v0.4.7)，使用与当前目录数据匹配的游戏安装，仓库位于游戏根目录下。用 PowerShell 7 从仓库根目录执行以下命令。
+
+```powershell
+npm --prefix .\LingShu ci
+.\LingShu\build-workshop.ps1 -Classic .\classic-047 -Destination .\workshop-build
+npm --prefix .\LingShu run test:ui
+npm --prefix .\LingShu run test:desktop -- "..\workshop-build\LingShu.exe"
+```
+
+构建脚本核对经典版校验值，沿用其头像资源。工坊版仅包含对话立绘和开场白的定位索引，运行时校验玩家安装的游戏文件后按需读取。桌面自检使用隔离的作品库、临时补丁与本机模拟模型。源码仓库不跟踪原始游戏数据、编译输出、玩家资料和私有发布记录。
+
+## 旧工作台和共用目录数据
+
 Windows x64；系统自带 .NET Framework 4.x 编译器与 WPF。生成参考数据另需 Python 3 和 requirements-dev.txt 中的依赖。普通玩家运行工坊版 EXE 不需要这些开发依赖。
 
 仓库不附带游戏表、头像、DLL 或存档。请从自己安装的游戏生成本地资源。下面命令在仓库根目录执行，路径按实际安装位置修改：
@@ -25,7 +42,7 @@ $render = Join-Path $PWD 'render-output'
 Start-Process $editor -ArgumentList ('--render-test "'+$render+'"') -Wait
 ```
 
-数据检查应产生 PASSED.txt、DRAFT-PASSED.txt、EXTENDED-PASSED.txt、STUDIO-PASSED.txt、FEEDBACK-PASSED.txt；界面检查产生 UI-PASSED.txt。出现 FAILED.txt 时先查看错误。测试目录请使用新目录，避免把上次结果误认为本次通过。
+数据检查应产生 FEATURE-PASSED.txt、PASSED.txt、DRAFT-PASSED.txt、EXTENDED-PASSED.txt、STUDIO-PASSED.txt、FEEDBACK-PASSED.txt；界面检查产生 UI-PASSED.txt。出现 FAILED.txt 时先查看错误。测试目录请使用新目录，避免把上次结果误认为本次通过。
 
 `--ui-test` 用 EXE 旁的隔离目录及内存启用记录启动交互测试，不保存到真实游戏 Mod。正式模式写入用户自己的游戏 Mod 目录。
 
@@ -40,7 +57,7 @@ $entry = Join-Path $testDir 'ProxyRunner.cs'
 'class ProxyRunner { static void Main(string[] args) { WorldApartAI.StudioTests.RunProxyTests(args[0]); } }' | Set-Content -Encoding UTF8 $entry
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $runner = Join-Path $testDir 'ProxyRunner.exe'
-& $compiler /nologo /target:exe /codepage:65001 /reference:System.Core.dll /reference:System.Web.Extensions.dll "/out:$runner" Core.cs Extended.cs StudioData.cs ProxyServer.cs StudioTests.cs $entry
+& $compiler /nologo /target:exe /codepage:65001 /reference:System.Core.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll "/out:$runner" Core.cs Extended.cs Providers.cs Extensions.cs StudioData.cs ProxyServer.cs StudioTests.cs $entry
 if ($LASTEXITCODE -ne 0) { throw 'Proxy test build failed' }
 & $runner $testDir
 if ($LASTEXITCODE -ne 0) { throw 'Proxy tests failed' }
@@ -57,6 +74,8 @@ Get-Content (Join-Path $testDir 'PROXY-PASSED.txt')
 
 - Core.cs / Extended.cs：参考数据、字段、表补丁、备份与事务保存。
 - StudioData.cs / ProxyServer.cs：人物方案、资料库、条件匹配、受限本地 HTTP 代理与内存请求记录。
+- Providers.cs / Extensions.cs 分别管理供应商与插件 API。Tavern.cs 处理角色卡与世界书。
+- FeatureTests.cs 验证资料库迁移、密钥隔离、模型与插件回环、文件交换。
 - StudioTests.cs：方案隔离、损坏恢复、规则预算、精确 LAN 授权与撤销、真实 TCP 转发、鉴权、重定向、错误返回、SSE 首块与停止重启测试（不连接外部模型）。
 - Diagnostics.cs：只读生效检查（不读取模型密钥或聊天）。
 - FeedbackTests.cs：仅背景角色、方案/预设范围、保留外部人设和占位 ID 排除检查。

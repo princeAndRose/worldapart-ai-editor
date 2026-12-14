@@ -15,8 +15,8 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("不问凡尘 AI 编辑器")]
-[assembly: AssemblyVersion("0.4.7.0")]
-[assembly: AssemblyFileVersion("0.4.7.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
 namespace WorldApartAI {
  public sealed class NpcRow : INotifyPropertyChanged {
   public string Coverage {get{return Npc.BackgroundOnly?"仅背景":"人设与背景";}}
@@ -30,14 +30,17 @@ namespace WorldApartAI {
   DispatcherTimer timer;string activePage="Requests";Dictionary<string,FrameworkElement> pages;
   T Get<T>(string name)where T:class{return window.FindName(name)as T;}
   TextBlock Text(string name){return Get<TextBlock>(name);}Button Button(string name){return Get<Button>(name);}
-  public Workspace(Catalog c,bool testMode){
+  readonly string testHome;
+  public Workspace(Catalog c,bool testMode,string proofRoot=null){
+   testHome=proofRoot??Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ui-test-data");
    catalog=c;
-   string modRoot=testMode?Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ui-test-data",Store.ModId):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"AppData","LocalLow","Nuverse","WorldApart","Mods",Store.ModId);
+   string modRoot=testMode?Path.Combine(testHome,Store.ModId):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"AppData","LocalLow","Nuverse","WorldApart","Mods",Store.ModId);
    store=new Store(modRoot,c,testMode?(IPrefs)new MemoryPrefs{Bytes=Encoding.UTF8.GetBytes(Store.Entry+"\0")}:new RealPrefs());draft=new DraftState(store);
    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("AIEditor.Workspace"))window=(Window)XamlReader.Load(stream);
+   ApplyArtwork();
    if(testMode)window.Title+=" [交互测试]";
-   rows=c.Npcs.OrderBy(n=>n.Id).Select(n=>new NpcRow{Npc=n}).ToList();settingsFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WorldApart.AI.Editor","settings.json");
-   pages=new Dictionary<string,FrameworkElement>{{"Requests",Get<FrameworkElement>("RequestsPage")},{"Npc",Get<FrameworkElement>("NpcPage")},{"Settings",Get<FrameworkElement>("SettingsPage")},{"Roadmap",Get<FrameworkElement>("RoadmapPage")},{"Prompts",Get<FrameworkElement>("PromptsPage")}};
+   rows=c.Npcs.OrderBy(n=>n.Id).Select(n=>new NpcRow{Npc=n}).ToList();settingsFile=testMode?Path.Combine(testHome,"settings.json"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WorldApart.AI.Editor","settings.json");
+   pages=new Dictionary<string,FrameworkElement>{{"Studio",Get<FrameworkElement>("StudioPage")},{"Lore",Get<FrameworkElement>("LorePage")},{"Requests",Get<FrameworkElement>("RequestsPage")},{"Npc",Get<FrameworkElement>("NpcPage")},{"Settings",Get<FrameworkElement>("SettingsPage")},{"Plugins",Get<FrameworkElement>("PluginsPage")},{"Prompts",Get<FrameworkElement>("PromptsPage")}};
    foreach(var pair in pages){string name=pair.Key;Get<RadioButton>("Nav"+name).Checked+=delegate{Show(name);};}
    Get<TextBox>("TimeoutInput").Text=draft.TimeoutText;
    Get<TextBox>("TimeoutInput").TextChanged+=delegate{if(!loading){draft.SetTimeout(Get<TextBox>("TimeoutInput").Text);message="";Refresh();}};
@@ -55,12 +58,22 @@ namespace WorldApartAI {
    DetectGame();InitializeExtended();InitializeStudio(testMode);Filter();Refresh();timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};timer.Tick+=delegate{Refresh();RefreshStudio();};timer.Start();
    window.Closed+=delegate{timer.Stop();};
    window.Closing+=delegate(object sender,CancelEventArgs e){if(draft.Changes().Count>0&&MessageBox.Show(window,"还有未保存的更改。放弃这些更改并退出？","未保存的更改",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)e.Cancel=true;};
-   window.PreviewKeyDown+=delegate(object sender,KeyEventArgs e){if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S){e.Handled=true;if(Button("SaveChanges").IsEnabled)Guard(Save);}if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.F){e.Handled=true;Get<RadioButton>("NavNpc").IsChecked=true;Get<TextBox>(galleryVisible?"GallerySearch":"NpcSearch").Focus();Get<TextBox>(galleryVisible?"GallerySearch":"NpcSearch").SelectAll();}};
+   window.PreviewKeyDown+=delegate(object sender,KeyEventArgs e){if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S){e.Handled=true;if(activePage=="Lore")Guard(SaveLore);else if(activePage=="Requests"&&Get<TabControl>("ProviderTabs").SelectedIndex==0)Guard(SaveProxy);else if(activePage=="Studio")Guard(SaveListener);else if(activePage!="Plugins"&&Button("SaveChanges").IsEnabled)Guard(Save);}if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.F){e.Handled=true;Get<RadioButton>("NavNpc").IsChecked=true;Get<TextBox>(galleryVisible?"GallerySearch":"NpcSearch").Focus();Get<TextBox>(galleryVisible?"GallerySearch":"NpcSearch").SelectAll();}};
   }
   public void Run(bool minimumTestSize){if(minimumTestSize){window.Width=window.MinWidth;window.Height=window.MinHeight;}new Application().Run(window);}
   void On(string name,Action action){Button(name).Click+=delegate{Guard(action);};}
   void Guard(Action action){try{action();}catch(Exception e){message=e.Message;Refresh();MessageBox.Show(window,e.Message,"操作未完成",MessageBoxButton.OK,MessageBoxImage.Warning);}}
-  void Show(string name){activePage=name;((Grid)window.Content).RowDefinitions[2].Height=new GridLength(name=="Studio"?0:78);Get<FrameworkElement>("GameFooter").Visibility=name=="Studio"?Visibility.Collapsed:Visibility.Visible;foreach(var p in pages)p.Value.Visibility=p.Key==name?Visibility.Visible:Visibility.Collapsed;}
+  void Show(string name){
+   activePage=name;
+   bool patch=name=="Npc"||name=="Prompts"||name=="Settings"||(name=="Requests"&&Get<TabControl>("ProviderTabs").SelectedIndex==1);
+   ((Grid)window.Content).RowDefinitions[2].Height=new GridLength(patch?74:0);
+   Get<FrameworkElement>("GameFooter").Visibility=patch?Visibility.Visible:Visibility.Collapsed;
+   foreach(var p in pages)p.Value.Visibility=p.Key==name?Visibility.Visible:Visibility.Collapsed;
+   int index=Array.IndexOf(new[]{"Studio","Requests","Npc","Prompts","Lore","Plugins","Settings"},name);
+   Text("PageHeading").Text=Get<RadioButton>("Nav"+name).Content.ToString();
+   Text("PageSeal").Text="卷\n"+"一二三四五六七"[index];
+   Text("PageNote").Text=new[]{"连接游戏与模型，查看每一轮对话的请求。","管理连接方案，调整模型参数和等待时间。","查找人物，编辑人设与对话风格。","编辑共用模板，保留游戏所需变量。","按对话内容补充人物、地点与往事。","管理本地规则与外部服务的访问权限。","检查游戏版本，管理补丁、预设与备份。"}[index];
+  }
   string Lang(){return new[]{"zh-Hans","zh-Hant","en-US"}[Math.Max(0,Get<ComboBox>("Language").SelectedIndex)];}
   void SetTimeout(int seconds){Get<TextBox>("TimeoutInput").Text=seconds.ToString();draft.SetTimeout(seconds.ToString());Refresh();}
   void Filter(){
@@ -127,7 +140,7 @@ namespace WorldApartAI {
   }
   void Review(){
    var changes=draft.Changes();if(changes.Count==0)return;
-   var dialog=new Window{Title="查看未保存更改",Owner=window,Width=850,Height=580,MinWidth=700,MinHeight=460,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Brushes.White,FontFamily=window.FontFamily,FontSize=13,Resources=window.Resources};
+   var dialog=new Window{Title="查看未保存更改",Owner=window,Width=850,Height=580,MinWidth=700,MinHeight=460,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=(Brush)window.FindResource("Paper"),FontFamily=window.FontFamily,FontSize=13,Resources=window.Resources};
    var grid=new Grid{Margin=new Thickness(20)};grid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});grid.RowDefinitions.Add(new RowDefinition());grid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});dialog.Content=grid;
    var title=new TextBlock{Text=changes.Count+" 项更改 · 保存前检查",FontSize=18,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,15)};grid.Children.Add(title);
    var split=new Grid();split.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(230)});split.ColumnDefinitions.Add(new ColumnDefinition());Grid.SetRow(split,1);grid.Children.Add(split);
@@ -148,8 +161,8 @@ namespace WorldApartAI {
   [STAThread]static void Main(string[] args){
    try{
     Catalog c;using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("AIEditor.Catalog"),Encoding.UTF8))c=Json.Read<Catalog>(reader.ReadToEnd());
-    if(args.Length==2&&args[0]=="--self-test"){Tests.Run(args[1],c);DraftTests.Run(args[1],c);ExtendedTests.Run(args[1],c);StudioTests.Run(args[1],c);FeedbackTests.Run(args[1],c);return;}
-    if(args.Length==2&&args[0]=="--render-test"){new Workspace(c,true).RenderTests(args[1]);return;}
+    if(args.Length==2&&args[0]=="--self-test"){Tests.Run(args[1],c);DraftTests.Run(args[1],c);ExtendedTests.Run(args[1],c);StudioTests.Run(args[1],c);FeedbackTests.Run(args[1],c);FeatureTests.Run(args[1],c);return;}
+    if(args.Length==2&&args[0]=="--render-test"){new Workspace(c,true,Path.Combine(Path.GetFullPath(args[1]),"isolated-"+Guid.NewGuid().ToString("N"))).RenderTests(args[1]);return;}
     new Workspace(c,args.Contains("--ui-test")).Run(args.Contains("--ui-test")&&args.Contains("--ui-test-min"));
    }catch(Exception e){
     if(args.Length==2&&(args[0]=="--self-test"||args[0]=="--render-test")){Directory.CreateDirectory(args[1]);File.WriteAllText(Path.Combine(args[1],"FAILED.txt"),e.ToString());Environment.ExitCode=1;}

@@ -1,0 +1,5 @@
+{
+  "Api": 1, "Id": "example.ink", "Name": "墨笺", "Version": "1.0",
+  "Description": "外部服务示例。整理文本空格，在玩家提及雨时补充一句环境提示。需手动运行 plugin.py。",
+  "Hooks": ["before-send", "edit-text"], "Endpoint": "http://127.0.0.1:18992/worldapart/v1"
+}

@@ -17,9 +17,18 @@ namespace WorldApartAI {
    Directory.CreateDirectory(folder);window.Show();
    var studioNav=Get<RadioButton>("NavStudio");if(studioNav.IsChecked!=true||activePage!="Studio"||((StackPanel)studioNav.Parent).Children[0]!=studioNav||pages["Studio"].Visibility!=Visibility.Visible||Get<FrameworkElement>("GameFooter").Visibility!=Visibility.Collapsed)throw new Exception("Request workbench must be the first navigation item and startup page");RenderProof(folder,"00-startup-workbench");
    Get<RadioButton>("NavRequests").IsChecked=true;RenderProof(folder,"00-requests");
+   Get<TabControl>("ProviderTabs").SelectedIndex=1;RenderProof(folder,"00-timeout");Get<TabControl>("ProviderTabs").SelectedIndex=0;
+   Get<RadioButton>("NavPlugins").IsChecked=true;RenderProof(folder,"00-plugins");
+   TestProfileUi(folder);
    Get<RadioButton>("NavNpc").IsChecked=true;RenderProof(folder,"01-gallery");
    Get<TextBox>("GallerySearch").Text="苏倾盏";if(filteredRows.Count<2)throw new Exception("Same-name search missing distinct identities");RenderProof(folder,"02-same-name");
    var npc=rows.First(r=>r.Npc.Id==100000);window.UpdateLayout();var card=VisualChildren<Button>(Get<ItemsControl>("GalleryItems")).First(b=>b.Tag==npc);card.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent,card));if(galleryVisible||current.Id!=100000)throw new Exception("Card selection routing failed: gallery="+galleryVisible+", current="+(current==null?-1:current.Id)+", tag="+card.Tag);RenderProof(folder,"03-npc-editor");
+   var example=Tavern.Card(Json.Obj(Json.Write(new{spec="chara_card_v2",spec_version="2.0",data=new{
+    name="溪桥客栈掌柜",description="{{char}}守着一间临溪的客栈，每年春天会给归来的旅人留一壶新茶。",
+    personality="说话简短，善听客人讲沿途见闻。",mes_example="这一路，雨可停了？",first_mes="请坐。",
+    character_book=new{entries=new[]{new{keys=new[]{"新茶"},content="茶叶采自后山。",enabled=true}}}}})));
+   PreviewCard(example,folder);
+   if(draft.Changes().Count>0)throw new Exception("Preview must not change NPC drafts");
    Get<ComboBox>("NpcField").SelectedItem=Get<ComboBox>("NpcField").Items.Cast<FieldChoice>().First(c=>c.Key=="hiddenPersona");Get<TextBox>("StyleEditor").Text="仅用于界面测试的草稿。";if(!draft.Changes().Any(c=>c.FieldKey==Store.NpcKey(100000,"hiddenPersona","zh-Hans")))throw new Exception("Field editing failed");
    SetGallery(true);if(Get<TextBox>("GallerySearch").Text!="苏倾盏"||!rows.First(r=>r.Npc.Id==100000).Badge.Contains("草稿"))throw new Exception("Return loses search or draft badge");RenderProof(folder,"04-draft-card");
    Get<TextBox>("GallerySearch").Text="no-person-should-match";if(filteredRows.Count!=0)throw new Exception("Empty search failed");RenderProof(folder,"05-empty");
@@ -44,16 +53,35 @@ namespace WorldApartAI {
    // No real game writes or OS input. Studio tests use an isolated HTTP fixture.
    timer.Stop();draft.Accept();window.Close();File.WriteAllText(Path.Combine(folder,"UI-PASSED.txt"),"PASS: rendered real WPF views at standard/minimum size; same-name search; field draft routing; card draft badge; return preserves search/page/scroll; card routed click; complete page counter; original comparisons at minimum size; empty search. No real game writes or external UI automation.");
   }
+  void TestProfileUi(string folder){
+   VisitProvider();templates.SelectedIndex=1;NewProvider();
+   if(upstreamInput.Text!="http://127.0.0.1:11434/v1"||keyMode.SelectedIndex!=0||!proxyDirty)throw new Exception("Local template not selected");
+   modelId.Text="local-test";tempInput.Text="0.6";maxInput.Text="512";SaveProxy();
+   if(library.Data.Providers.Count!=2||ModelProfile.Active(library.Data).Temperature!=.6||ModelProfile.Active(library.Data).Model!="local-test")throw new Exception("Profile UI did not persist model");
+   RenderProof(folder,"27-multi-profile");
+   providerList.SelectedIndex=0;SaveProxy();
+   if(modelId.Text!=""||library.Data.Upstream!="http://127.0.0.1:1234/v1"||proxyDirty)throw new Exception("Profile selection leaked values");
+   Get<RadioButton>("NavPlugins").IsChecked=true;
+   var p=EditorPlugin.Read(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"examples","tea.json")),library.Data.Port);
+   var settings=CopyLibrary();settings.Plugins.Add(p);library.Save(settings);RefreshPlugins(p.Id);
+   if(!pluginSwitch.IsEnabled||!pluginDetails.Text.Contains("茶香")||p.Enabled)throw new Exception("Missing plugin permissions");
+   RenderProof(folder,"28-plugin-details");
+   Get<RadioButton>("NavLore").IsChecked=true;
+   var book=Tavern.Book(Json.Obj("{\"entries\":{\"0\":{\"key\":[\"雨\"],\"content\":\"听雨\",\"comment\":\"窗外\"}}}"));
+   AppendBook(book);ruleSecondary.Text="茶";ruleLogic.SelectedIndex=3;SaveLore();
+   if(library.Data.Entries.Single().Secondary!="茶"||library.Data.Entries.Single().Logic!=3)throw new Exception("Secondary conditions not saved");
+   RenderProof(folder,"29-lore");
+  }
   void RenderStudioTests(string folder){
    Get<RadioButton>("NavNpc").IsChecked=true;Get<TextBox>("NpcSearch").Text="100000";current=catalog.Npcs.First(n=>n.Id==100000);library.Data.Plans.Add(CharacterPlan.Capture(store,current.Id,"客栈掌柜 · 原设"));store.SetStyle(current.Id,"zh-Hans","直率健谈，喜欢聊客栈来往的见闻。");planProofFolder=folder;OpenPlans();planProofFolder=null;
    Get<RadioButton>("NavStudio").IsChecked=true;studioTabs.SelectedIndex=0;RenderProof(folder,"14-proxy-stopped-min");
-   upstreamInput.Text="http://192.168.0.235:1234/v1";if(!lanTrustInput.IsEnabled||lanTrustInput.IsChecked==true)throw new Exception("LAN opt-in must default off");lanTrustInput.IsChecked=true;SaveProxy();FillProxy();if(lanTrustInput.IsChecked!=true||lanTrustDraft!="http://192.168.0.235:1234")throw new Exception("Exact LAN grant did not survive reload");RenderProof(folder,"26-lan-trust-min");
+   VisitProvider();upstreamInput.Text="http://192.168.0.235:1234/v1";if(!lanTrustInput.IsEnabled||lanTrustInput.IsChecked==true)throw new Exception("LAN opt-in must default off");lanTrustInput.IsChecked=true;SaveProxy();FillProxy();if(lanTrustInput.IsChecked!=true||lanTrustDraft!="http://192.168.0.235:1234")throw new Exception("Exact LAN grant did not survive reload");RenderProof(folder,"26-lan-trust-min");
    upstreamInput.Text="http://192.168.0.235:1235/v1";upstreamInput.Text="http://192.168.0.235:1234/v1";if(lanTrustInput.IsChecked==true||lanTrustDraft.Length>0)throw new Exception("Address edits must invalidate prior trust even when restored");SaveProxy();if(!String.IsNullOrEmpty(library.Data.TrustedLanHttpOrigin))throw new Exception("Revocation was not saved");upstreamInput.Text="http://127.0.0.1:1234/v1";if(lanTrustInput.IsEnabled)throw new Exception("Loopback needs no LAN trust");SaveProxy();
    loreDraft=new System.Collections.Generic.List<LoreEntry>{new LoreEntry{Name="客栈夜话",Keywords="灯,客栈",SystemMatch="掌柜",Content="客栈窗边放着一盏青瓷灯。谈及它时，可自然提到掌柜夜里点灯等客的习惯。",Priority=10},new LoreEntry{Name="雪山旧闻",Keywords="雪山",Content="山路冬季封雪，商旅会在驿站停留。"}};
-   studioTabs.SelectedIndex=2;RefreshLoreList(loreDraft[0]);RenderProof(folder,"15-lore-min");
-   studioTabs.SelectedIndex=1;RenderProof(folder,"16-records-empty-min");
+   Get<RadioButton>("NavLore").IsChecked=true;RefreshLoreList(loreDraft[0]);RenderProof(folder,"15-lore-min");
+   Get<RadioButton>("NavStudio").IsChecked=true;studioTabs.SelectedIndex=1;RenderProof(folder,"16-records-empty-min");
    using(var fixture=new StudioTests.Fixture()){
-    var config=CopyLibrary();config.Port=StudioTests.FreePort();config.Upstream="http://127.0.0.1:"+fixture.Port+"/v1";config.CaptureRequests=true;config.Entries=loreDraft;proxy.Start(config);
+    var config=CopyLibrary();config.Providers.Clear();config.ActiveProfile="";config.Port=StudioTests.FreePort();config.Upstream="http://127.0.0.1:"+fixture.Port+"/v1";config.CaptureRequests=true;config.Entries=loreDraft;proxy.Start(config);
     StudioTests.Call(config.Port,"/v1/chat/completions",Json.Write(new{model="界面验证模型",messages=new[]{new{role="system",content="你是掌柜。请保持游戏要求的 JSON 回复格式。"},new{role="user",content="客栈今晚点灯了吗？"}}}));RefreshStudio();
     requestView.SelectedIndex=0;RenderProof(folder,"17-record-original-min");requestView.SelectedIndex=1;RenderProof(folder,"18-record-forwarded-min");requestView.SelectedIndex=2;RenderProof(folder,"19-record-rules-min");
     studioTabs.SelectedIndex=0;RenderProof(folder,"20-proxy-running-min");proxy.Stop();RefreshStudio();

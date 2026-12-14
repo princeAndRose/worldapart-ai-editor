@@ -1,81 +1,184 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="不问凡尘 · AI 编辑器 0.4.7" Width="1240" Height="840" MinWidth="980" MinHeight="660"
-        WindowStartupLocation="CenterScreen" Background="#FFFFFF" Foreground="#25292D"
+        Title="不问凡尘 · AI 编辑器 0.5.0 预览" Width="1280" Height="850" MinWidth="980" MinHeight="660"
+        WindowStartupLocation="CenterScreen" Background="#F6F2E8" Foreground="#273C38"
         FontFamily="Microsoft YaHei UI" FontSize="13" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
  <Window.Resources>
-  <SolidColorBrush x:Key="Secondary" Color="#62686F"/>
-  <SolidColorBrush x:Key="Line" Color="#DDE0E2"/>
+  <SolidColorBrush x:Key="Secondary" Color="#626B61"/>
+  <SolidColorBrush x:Key="Line" Color="#D8C9AB"/>
+  <SolidColorBrush x:Key="Emerald" Color="#136156"/>
+  <SolidColorBrush x:Key="Ink" Color="#123E38"/>
+  <SolidColorBrush x:Key="Paper" Color="#FCFAF3"/>
+  <SolidColorBrush x:Key="Gold" Color="#A17C41"/>
+  <FontFamily x:Key="Calligraphy">KaiTi, STKaiti, SimSun</FontFamily>
   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
   <Style TargetType="Button">
-   <Setter Property="Padding" Value="13,6"/><Setter Property="MinHeight" Value="32"/><Setter Property="Background" Value="#FFFFFF"/><Setter Property="Foreground" Value="#25292D"/><Setter Property="BorderBrush" Value="#C8CDD1"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Padding" Value="13,6"/><Setter Property="MinHeight" Value="33"/><Setter Property="Background" Value="#FFFDF6"/><Setter Property="Foreground" Value="#244B43"/><Setter Property="BorderBrush" Value="#BAA57B"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
     <Border x:Name="Edge" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
-     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
     </Border>
     <ControlTemplate.Triggers>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="#59636D"/><Setter TargetName="Edge" Property="Opacity" Value="0.88"/></Trigger>
-     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="#176BC2"/><Setter TargetName="Edge" Property="BorderThickness" Value="2"/></Trigger>
-     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Edge" Property="Opacity" Value="0.40"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
-    </ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="#957038"/><Setter TargetName="Edge" Property="Opacity" Value="0.82"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="#C05D38"/><Setter TargetName="Edge" Property="BorderThickness" Value="2"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Edge" Property="Opacity" Value="0.66"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Edge" Property="Opacity" Value="0.45"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+    </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#186559" Offset="0"/><GradientStop Color="#12473E" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
+   <Setter Property="Foreground" Value="#FFFAE6"/><Setter Property="BorderBrush" Value="#184C40"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="20,7"/>
+  </Style>
+  <Style x:Key="Link" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="#146658"/><Setter Property="Padding" Value="4,3"/></Style>
+  <Style TargetType="TextBox"><Setter Property="Padding" Value="9,7"/><Setter Property="BorderBrush" Value="#C8BB9F"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Background" Value="#FFFEF9"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="SelectionBrush" Value="#62AB94"/><Setter Property="Foreground" Value="#203633"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border x:Name="Box" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2" Background="{TemplateBinding Background}"><ScrollViewer x:Name="PART_ContentHost" Focusable="False"/></Border><ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#28786A"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".55"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="Expander">
+   <Setter Property="Foreground" Value="#29584C"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="Expander">
+     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <ToggleButton x:Name="Expand" IsChecked="{Binding IsExpanded,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" HorizontalAlignment="Left" Cursor="Hand" Content="{TemplateBinding Header}">
+       <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><StackPanel Orientation="Horizontal" Background="Transparent" Margin="0,4">
+        <Path x:Name="Arrow" Stroke="#916B34" Data="M0,0 L5,5 0,10" Margin="4,0,9,0" StrokeThickness="1.6" RenderTransformOrigin=".5,.5" VerticalAlignment="Center"/><ContentPresenter VerticalAlignment="Center" TextElement.Foreground="#226054"/>
+       </StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
+      </ToggleButton>
+      <ContentPresenter x:Name="Details" Grid.Row="1" Visibility="Collapsed"/>
+     </Grid>
+     <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Details" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+   <Style.Triggers><Trigger Property="Orientation" Value="Vertical">
+    <Setter Property="Width" Value="12"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+     <Grid Background="#15A59577"><Track Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+      <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+      <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border x:Name="Pull" Margin="3,1" Background="#B2AE94" CornerRadius="3"/><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pull" Property="Background" Value="#6D9484"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+     </Track></Grid>
+    </ControlTemplate></Setter.Value></Setter>
+   </Trigger></Style.Triggers>
+  </Style>
+  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#344C43"/><Setter Property="Cursor" Value="Hand"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><Grid Background="Transparent"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border x:Name="Check" VerticalAlignment="Center" Width="16" Height="16" Background="#FFFEF7" BorderBrush="#B3A078" BorderThickness="1" CornerRadius="2"><Path x:Name="Tick" Stroke="Transparent" StrokeThickness="1.9" Data="M 2,7 L 6,11 12,3"/></Border><ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"/>
+   </Grid><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Background" Value="#165A50"/><Setter TargetName="Check" Property="BorderBrush" Value="#165A50"/><Setter TargetName="Tick" Property="Stroke" Value="#FFF7D9"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Check" Property="BorderBrush" Value="#BC572B"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".57"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ComboBox"><Setter Property="MinHeight" Value="34"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Padding" Value="8,4"/><Setter Property="Background" Value="#FFFEF8"/><Setter Property="BorderBrush" Value="#BBAD8A"/><Setter Property="Foreground" Value="#24453D"/>
+   <Style.Triggers><Trigger Property="IsEditable" Value="False"><Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="ComboBox"><Grid>
+     <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" ClickMode="Press" Cursor="Hand">
+      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="#FFFEF8" BorderBrush="#C2B595" BorderThickness="1" CornerRadius="2"><Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" Stroke="#8B6B36" StrokeThickness="1.5" Data="M0,0 L5,5 10,0"/></Border></ControlTemplate></ToggleButton.Template>
+     </ToggleButton>
+     <ContentPresenter Margin="10,5,30,5" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+     <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Placement="Bottom" Focusable="False">
+      <Border MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="320" Background="#FFFEF8" BorderBrush="#B4A682" BorderThickness="1"><ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="True"><ItemsPresenter/></ScrollViewer></Border>
+     </Popup>
+    </Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
+   </Setter.Value></Setter></Trigger></Style.Triggers>
+  </Style>
+  <Style TargetType="ComboBoxItem"><Setter Property="Padding" Value="9,6"/></Style>
+  <Style TargetType="TabControl"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl">
+   <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Border BorderBrush="#CFBD98" BorderThickness="0,0,0,1" Margin="0,0,0,0"/><TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
+    <ContentPresenter Grid.Row="1" x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+   </Grid></ControlTemplate></Setter.Value></Setter></Style>
+  <Style TargetType="TabItem"><Setter Property="Foreground" Value="#273C38"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="14"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
+    <Border x:Name="TabEdge" Padding="12,10,12,11" Margin="0,0,16,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2"><ContentPresenter ContentSource="Header"/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="TabEdge" Property="TextElement.Foreground" Value="#125748"/><Setter TargetName="TabEdge" Property="TextElement.FontWeight" Value="Bold"/><Setter TargetName="TabEdge" Property="BorderBrush" Value="#166153"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabEdge" Property="TextElement.Foreground" Value="#98542F"/></Trigger></ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter>
   </Style>
-  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#303A43"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#303A43"/></Style>
-  <Style x:Key="Link" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="#235D91"/><Setter Property="Padding" Value="4,3"/></Style>
-  <Style TargetType="TextBox"><Setter Property="Padding" Value="9,7"/><Setter Property="BorderBrush" Value="#C6CCD1"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Background" Value="White"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="SelectionBrush" Value="#C5DDF2"/><Setter Property="Foreground" Value="#25292D"/></Style>
-  <Style TargetType="ComboBox"><Setter Property="MinHeight" Value="32"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Padding" Value="8,4"/></Style>
-  <Style x:Key="SectionTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
-  <Style x:Key="Subtle" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Secondary}"/><Setter Property="FontSize" Value="12"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+  <Style x:Key="SectionTitle" TargetType="TextBlock"><Setter Property="Foreground" Value="#153F36"/><Setter Property="FontFamily" Value="{StaticResource Calligraphy}"/><Setter Property="FontSize" Value="22"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+  <Style x:Key="Subtle" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="{StaticResource Secondary}"/><Setter Property="FontSize" Value="12"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
   <Style TargetType="RadioButton" x:Key="Nav">
-   <Setter Property="Margin" Value="8,2"/><Setter Property="Padding" Value="14,10"/><Setter Property="Cursor" Value="Hand"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton"><Border x:Name="NavBg" Background="Transparent" Padding="{TemplateBinding Padding}" BorderThickness="3,0,0,0" BorderBrush="Transparent"><ContentPresenter/></Border><ControlTemplate.Triggers>
-    <Trigger Property="IsChecked" Value="True"><Setter TargetName="NavBg" Property="Background" Value="#E7E9EA"/><Setter TargetName="NavBg" Property="BorderBrush" Value="#776956"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
-    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavBg" Property="Background" Value="#ECEEEF"/></Trigger>
-    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavBg" Property="BorderBrush" Value="#176BC2"/></Trigger>
+   <Setter Property="Margin" Value="13,3"/><Setter Property="Foreground" Value="#D9DDCE"/><Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+    <Border x:Name="NavBg" Background="Transparent" Padding="16,12,12,12" BorderThickness="1" CornerRadius="2" BorderBrush="Transparent">
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/></Grid.ColumnDefinitions>
+     <Viewbox Width="19" Height="19"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.5" Data="{Binding Tag,RelativeSource={RelativeSource TemplatedParent}}"/></Viewbox>
+     <ContentPresenter Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center"/>
+     <Path x:Name="Mark" Grid.Column="2" VerticalAlignment="Center" Fill="#EBC780" Visibility="Hidden" Data="M4,0 L8,6 4,12 0,6 Z"/>
+     </Grid>
+    </Border><ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavBg" Property="Background" Value="#275047"/></Trigger>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="NavBg" Property="Background" Value="#DB215345"/><Setter TargetName="NavBg" Property="BorderBrush" Value="#85734D"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/><Setter Property="Foreground" Value="#FFE2A6"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavBg" Property="BorderBrush" Value="#C1A169"/></Trigger>
    </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
+  <DataTemplate x:Key="ProviderRow">
+   <StackPanel><TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+    <TextBlock Text="{Binding ShortAddress}" Style="{StaticResource Subtle}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+   </StackPanel>
+  </DataTemplate>
+  <Style TargetType="ListBox"><Setter Property="Background" Value="#FAF7EF"/><Setter Property="BorderBrush" Value="#D6C7AA"/><Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/></Style>
   <Style TargetType="ListBoxItem">
-   <Setter Property="Padding" Value="12,10"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="BorderThickness" Value="0,0,0,1"/><Setter Property="BorderBrush" Value="#ECEEEF"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="RowBg" Background="White" Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"><ContentPresenter/></Border><ControlTemplate.Triggers>
-    <Trigger Property="IsSelected" Value="True"><Setter TargetName="RowBg" Property="Background" Value="#E7EEF4"/></Trigger>
-    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RowBg" Property="Background" Value="#EFF3F6"/></Trigger>
-    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="RowBg" Property="BorderBrush" Value="#176BC2"/><Setter TargetName="RowBg" Property="BorderThickness" Value="1"/></Trigger>
+   <Setter Property="Padding" Value="12,10"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="BorderThickness" Value="2,0,0,1"/><Setter Property="BorderBrush" Value="#E7DDCA"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="RowBg" Background="#FCFAF3" Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"><ContentPresenter/></Border><ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RowBg" Property="Background" Value="#F4ECD7"/></Trigger>
+    <Trigger Property="IsSelected" Value="True"><Setter TargetName="RowBg" Property="Background" Value="#DFEBDF"/><Setter TargetName="RowBg" Property="BorderBrush" Value="#438371"/><Setter Property="Foreground" Value="#175147"/></Trigger>
    </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
  </Window.Resources>
- <Grid Background="White">
-  <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="*"/><RowDefinition Height="78"/></Grid.RowDefinitions>
-  <Border Grid.Row="0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="22,0">
-   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel Orientation="Horizontal"><TextBlock Text="不问凡尘" FontWeight="SemiBold" FontSize="17"/><TextBlock Text=" /  AI 编辑器" Foreground="{StaticResource Secondary}" FontSize="14"/><TextBlock Text="0.4.7" Margin="14,0,0,0" Style="{StaticResource Subtle}"/></StackPanel>
-    <TextBlock x:Name="RuntimeState" Grid.Column="1" Style="{StaticResource Subtle}" Text="读取游戏状态…"/>
+ <Grid Background="#F6F2E8">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="208"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="142"/><RowDefinition Height="*"/><RowDefinition Height="74"/></Grid.RowDefinitions>
+  <Border x:Name="JadePanel" Grid.RowSpan="3" Background="#082F28" BorderThickness="0,0,1,0" BorderBrush="#C0A469">
+   <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel x:Name="Mast" Margin="0,30,0,23" HorizontalAlignment="Center">
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+      <TextBlock Text="不问凡尘" FontFamily="{StaticResource Calligraphy}" FontWeight="Bold" Foreground="#F9E8BD" FontSize="33"/>
+      <Border Background="#AC4434" CornerRadius="2" VerticalAlignment="Center" Margin="5,0,0,0" Padding="2,2"><Border BorderThickness=".6" BorderBrush="#FFDEAD" Padding="2,3"><Path Data="M0 4 V13 H10 V4 M5 0 V13 M1 1 L3 3 M9 1 L7 3" Stroke="#FFEDC7" StrokeThickness="1.2"/></Border></Border>
+     </StackPanel>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,9,0,0"><Path Stroke="#987C43" VerticalAlignment="Center" Data="M0,3 L35,3 M30,3 L33,0 36,3 33,6 Z"/><TextBlock Text="AI  编 辑 器" FontSize="13" Foreground="#DAC596" Margin="10,0"/><Path Stroke="#987C43" VerticalAlignment="Center" Data="M0,3 L35,3 M0,3 L3,0 6,3 3,6 Z"/></StackPanel>
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel>
+      <RadioButton x:Name="NavStudio" GroupName="Pages" Style="{StaticResource Nav}" Tag="M2 4 H22 V17 H13 L7 22 V17 H2 Z M6 8 H18 M6 12 H14" Content="请求工作台"/>
+      <RadioButton x:Name="NavRequests" GroupName="Pages" Style="{StaticResource Nav}" Tag="M12 1 L23 7 L12 13 1 7 Z M1 12 L12 18 23 12 M1 17 L12 23 23 17" Content="模型供应商"/>
+      <Border Height="1" Margin="25,11" Background="#557D815E"/>
+      <RadioButton x:Name="NavNpc" GroupName="Pages" Style="{StaticResource Nav}" Tag="M12 2 A5 5 0 1 1 11.99 2 M2 22 Q2 14 12 14 Q22 14 22 22 M8 15 L13 22 17 15" Content="人物与角色卡"/>
+      <RadioButton x:Name="NavPrompts" GroupName="Pages" Style="{StaticResource Nav}" Tag="M4 4 H12 M4 4 V21 H20 V13 M8 16 L10 11 20 1 23 4 13 14 Z M17 4 L20 7" Content="全局提示词"/>
+      <RadioButton x:Name="NavLore" GroupName="Pages" Style="{StaticResource Nav}" Tag="M12 6 Q8 2 1 4 V20 Q8 18 12 22 Q16 18 23 20 V4 Q16 2 12 6 V22 M5 8 L8 9 M16 9 L19 8" Content="世界书"/>
+      <Border Height="1" Margin="25,11" Background="#557D815E"/>
+      <RadioButton x:Name="NavPlugins" GroupName="Pages" Style="{StaticResource Nav}" Tag="M1 4 H8 V2 A3 3 0 1 1 14 2 V4 H20 V11 H22 A3 3 0 1 1 22 17 H20 V22 H13 V20 A3 3 0 1 0 7 20 V22 H1 Z" Content="插件管理"/>
+      <RadioButton x:Name="NavSettings" GroupName="Pages" Style="{StaticResource Nav}" Tag="M2 7 L12 1 22 7 12 13 Z M2 7 V18 L12 24 22 18 V7 M12 13 V24 M7 4 L17 10" Content="安装与备份"/>
+     </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="2" Background="#AD092D28" BorderBrush="#4DCCA869" BorderThickness="0,1,0,0" Padding="23,12">
+     <StackPanel><TextBlock x:Name="RuntimeState" Text="读取游戏状态…" Foreground="#ECE5CE" FontSize="12"/>
+      <Grid Margin="0,4,0,0"><TextBlock x:Name="ModState" Foreground="#CFD6BE" FontSize="12"/><TextBlock HorizontalAlignment="Right" Foreground="#D0B987" FontSize="11" Text="0.5 预览"/></Grid>
+     </StackPanel>
+    </Border>
    </Grid>
   </Border>
-  <Grid Grid.Row="1">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="176"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-   <Border Background="#F4F5F5" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-    <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <StackPanel Margin="0,18,0,0">
-      <TextBlock Text="游戏补丁" Margin="25,24,0,10" Style="{StaticResource Subtle}"/>
-      <RadioButton x:Name="NavRequests" GroupName="Pages" Style="{StaticResource Nav}" Content="回复设置"/>
-      <RadioButton x:Name="NavNpc" GroupName="Pages" Style="{StaticResource Nav}" Content="人物"/>
-      <RadioButton x:Name="NavPrompts" GroupName="Pages" Style="{StaticResource Nav}" Content="全局提示词"/>
-      <TextBlock Text="工具" Margin="25,28,0,10" Style="{StaticResource Subtle}"/>
-      <RadioButton x:Name="NavSettings" GroupName="Pages" Style="{StaticResource Nav}" Content="安装与备份"/>
-      <RadioButton x:Name="NavRoadmap" GroupName="Pages" Style="{StaticResource Nav}" Content="后续功能"/>
+  <Border x:Name="Painting" Grid.Column="1" BorderBrush="#B89A61" BorderThickness="0,0,0,2" Background="#FAE7C5">
+   <Grid><Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#C3FFF9E8"/><GradientStop Offset="0.38" Color="#55FFF9E8"/><GradientStop Offset="0.64" Color="#00FFF9E8"/></LinearGradientBrush></Grid.Background>
+    <StackPanel Margin="33,0,0,0" VerticalAlignment="Center">
+     <StackPanel Orientation="Horizontal">
+      <TextBlock x:Name="PageHeading" FontSize="34" FontFamily="{StaticResource Calligraphy}" Foreground="#123F37" FontWeight="Bold"/>
+      <Border Margin="12,0,0,0" Padding="3,2" Background="#A73C2B" CornerRadius="2" VerticalAlignment="Center"><TextBlock x:Name="PageSeal" FontFamily="{StaticResource Calligraphy}" FontSize="12" Foreground="#FFF1D6"/></Border>
      </StackPanel>
-     <StackPanel Grid.Row="1" Margin="25,16,14,22"><TextBlock x:Name="ModState" Text="配置状态" FontSize="12"/><TextBlock Text="本机配置 · 重启游戏后生效" Margin="0,5,0,0" Style="{StaticResource Subtle}"/></StackPanel>
-    </Grid>
-   </Border>
-   <Grid Grid.Column="1">
-    <ScrollViewer x:Name="RequestsPage" VerticalScrollBarVisibility="Auto">
-     <StackPanel Margin="30,26,36,24">
-      <TextBlock Text="回复设置" Style="{StaticResource SectionTitle}"/>
-      <TextBlock Text="设置游戏等待 AI 回复的最长时间。" Foreground="{StaticResource Secondary}"/>
-      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,25,0,0" Padding="0,0,0,13"><TextBlock Text="连接" FontWeight="SemiBold"/></Border>
+     <TextBlock x:Name="PageNote" FontSize="13" Margin="2,9,0,0" Foreground="#4F5141"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Border Grid.Row="1" Grid.Column="1" x:Name="PaperWash" VerticalAlignment="Bottom" Height="255" IsHitTestVisible="False" Opacity=".075">
+   <Border.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00000000"/><GradientStop Color="#ED000000" Offset="1"/></LinearGradientBrush></Border.OpacityMask>
+  </Border>
+  <Grid Grid.Row="1" Grid.Column="1" TextElement.FontSize="13" x:Name="PageHost">
+    <Grid x:Name="RequestsPage" Visibility="Collapsed" Margin="28,6,28,12">
+     <TabControl x:Name="ProviderTabs">
+      <TabItem Header="供应商方案" x:Name="ProviderSlot"/>
+      <TabItem Header="游戏回复时间"><ScrollViewer VerticalScrollBarVisibility="Auto">
+       <StackPanel Margin="2,19,18,18">
+        <TextBlock Text="游戏回复超时" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="设置游戏等待 AI 回复的最长时间。即使不启动代理，也可以单独调整。" Foreground="{StaticResource Secondary}"/>
       <Grid Margin="0,22,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="155"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-       <StackPanel><TextBlock Text="回复超时" FontWeight="SemiBold"/><TextBlock Text="原版：30 秒" Margin="0,6,0,0" Style="{StaticResource Subtle}"/></StackPanel>
+       <StackPanel><TextBlock Text="回复超时" FontWeight="SemiBold"/><TextBlock Text="原版 30 秒" Margin="0,6,0,0" Style="{StaticResource Subtle}"/></StackPanel>
        <StackPanel Grid.Column="1">
         <StackPanel Orientation="Horizontal"><TextBox x:Name="TimeoutInput" Width="112" FontSize="16" MaxLength="5" AutomationProperties.Name="回复超时秒数"/><TextBlock Text="秒" Margin="10,0,0,0"/><TextBlock x:Name="TimeoutDuration" Margin="16,0,0,0" Style="{StaticResource Subtle}"/></StackPanel>
         <TextBlock x:Name="TimeoutError" Foreground="#A43128" Margin="0,6,0,0" Visibility="Collapsed"/>
@@ -87,20 +190,25 @@
       <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,27,0,0" Padding="0,0,0,13"><TextBlock Text="保存后如何生效" FontWeight="SemiBold"/></Border>
       <TextBlock Text="退出游戏 → 保存游戏补丁 → 重新启动游戏" Margin="0,18,0,0"/>
       <TextBlock Text="仅返回主菜单不会重新载入配置。此设置也用于部分记忆摘要请求；不会改变模型的生成速度。" Margin="0,9,0,0" Style="{StaticResource Subtle}"/>
-     </StackPanel>
-    </ScrollViewer>
+       </StackPanel>
+      </ScrollViewer></TabItem>
+     </TabControl>
+    </Grid>
+    <Grid x:Name="StudioPage" Visibility="Collapsed" Margin="28,6,28,16"/>
+    <Grid x:Name="LorePage" Visibility="Collapsed" Margin="28,8,28,8"/>
+    <Grid x:Name="PluginsPage" Visibility="Collapsed" Margin="28,22,28,18"/>
     <Grid x:Name="NpcPage" Visibility="Collapsed">
      <Grid x:Name="NpcGallery" Margin="28,24,28,16">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="人物库" Style="{StaticResource SectionTitle}"/><TextBlock Text="按游戏配置收录；卡片标明可编辑范围。" Style="{StaticResource Subtle}"/></StackPanel><TextBlock x:Name="GalleryCount" Grid.Column="1" Style="{StaticResource Subtle}"/></Grid>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="选择人物后，可导入或导出 SillyTavern 角色卡。" Style="{StaticResource Subtle}"/></StackPanel><TextBlock x:Name="GalleryCount" Grid.Column="1" Style="{StaticResource Subtle}"/></Grid>
       <Grid Grid.Row="1" Margin="0,20,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="搜索姓名、称号或配置 ID" Style="{StaticResource Subtle}" Margin="0,0,0,5"/><TextBox x:Name="GallerySearch" AutomationProperties.Name="搜索姓名、称号或配置 ID"/></StackPanel><CheckBox x:Name="GalleryOnlyChanged" Grid.Column="1" Content="只看自定义与草稿" VerticalAlignment="Bottom" Margin="18,0,0,0"/></Grid>
       <ScrollViewer x:Name="GalleryScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
        <Grid><TextBlock x:Name="GalleryEmpty" Text="没有找到人物。试试原名、繁体名、英文名或配置 ID，或取消筛选。存档改名和其他 Mod 新增人物可能不在此目录。" Visibility="Collapsed" Margin="8,40"/>
-       <ItemsControl x:Name="GalleryItems"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate><DataTemplate><Button Tag="{Binding}" Width="198" Padding="0" Margin="0,0,14,16" ToolTip="{Binding Subtitle}" AutomationProperties.Name="{Binding}">
-         <Grid Width="196"><Grid.RowDefinitions><RowDefinition Height="154"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-          <Border Background="#EEEBE4"><Grid><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="{Binding Initial}" FontSize="34" Foreground="#AAA394" HorizontalAlignment="Center"/><TextBlock Text="暂无头像" FontSize="11" Foreground="#8C867A"/></StackPanel><Image Source="{Binding Portrait}" Stretch="Uniform" VerticalAlignment="Bottom"/></Grid></Border>
-          <StackPanel Grid.Row="1" Margin="12,10,12,11"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding Badge}" FontSize="11" Foreground="#735523" Margin="4,0,0,0"/></Grid><TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#62686F" Margin="0,5,0,0"/><TextBlock Text="{Binding Coverage}" FontSize="11" Foreground="#62686F" Margin="0,4,0,0"/></StackPanel>
+       <ItemsControl x:Name="GalleryItems" Tag="180"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate><Button HorizontalContentAlignment="Stretch" Tag="{Binding}" Width="{Binding Tag,RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" Padding="0" Margin="0,0,12,14" ToolTip="{Binding Subtitle}" AutomationProperties.Name="{Binding}">
+         <Grid HorizontalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="154"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Border BorderBrush="#BDAB80" BorderThickness="0,0,0,1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#F7F0DA"/><GradientStop Offset="1" Color="#CCDBCB"/></LinearGradientBrush></Border.Background><Grid><Path Margin="5" Stroke="#B19762" Data="M0 20 V0 H20 M4 13 V4 H13"/><Path HorizontalAlignment="Right" Margin="5" Stroke="#B19762" Data="M20 20 V0 H0 M16 13 V4 H7"/><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="{Binding Initial}" FontSize="34" Foreground="#AAA394" HorizontalAlignment="Center"/><TextBlock Text="暂无头像" FontSize="11" Foreground="#8C867A"/></StackPanel><Image Source="{Binding Portrait}" Stretch="Uniform" VerticalAlignment="Bottom"/></Grid></Border>
+          <StackPanel Grid.Row="1" Margin="12,10,12,11"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" FontFamily="{StaticResource Calligraphy}" FontSize="18" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding Badge}" FontSize="11" Foreground="#735523" Margin="4,0,0,0"/></Grid><TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#666F61" Margin="0,5,0,0"/><TextBlock Text="{Binding Coverage}" FontSize="11" Foreground="#666F61" Margin="0,4,0,0"/></StackPanel>
          </Grid>
         </Button></DataTemplate></ItemsControl.ItemTemplate>
        </ItemsControl></Grid>
@@ -111,17 +219,17 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="272"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
       <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="32"/></Grid.RowDefinitions>
-       <StackPanel Margin="16,20,16,12"><Button x:Name="BackGallery" Content="‹ 返回人物库" Style="{StaticResource Link}" HorizontalAlignment="Left" Margin="-4,0,0,12"/><TextBlock Text="名称、称号或配置 ID" Style="{StaticResource Subtle}" Margin="0,0,0,5"/><TextBox x:Name="NpcSearch" AutomationProperties.Name="搜索 NPC"/><Button x:Name="CheckNpcEffect" Content="修改没有生效？" Style="{StaticResource Link}" HorizontalAlignment="Left"/><CheckBox x:Name="OnlyChanged" Content="只看自定义与草稿" Margin="0,10,0,0" FontSize="12"/></StackPanel>
-       <ListBox x:Name="NpcList" Grid.Row="1" BorderThickness="0" Background="White" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+       <StackPanel Margin="16,9,16,10"><Button x:Name="BackGallery" Content="‹ 返回人物库" Style="{StaticResource Link}" HorizontalAlignment="Left" Margin="-4,0,0,12"/><TextBlock Text="名称、称号或配置 ID" Style="{StaticResource Subtle}" Margin="0,0,0,5"/><TextBox x:Name="NpcSearch" AutomationProperties.Name="搜索 NPC"/><Button x:Name="CheckNpcEffect" Content="修改没有生效？" Style="{StaticResource Link}" HorizontalAlignment="Left"/><CheckBox x:Name="OnlyChanged" Content="只看自定义与草稿" Margin="0,10,0,0" FontSize="12"/></StackPanel>
+       <ListBox x:Name="NpcList" Grid.Row="1" BorderThickness="0" Background="#FCFAF3" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
         <ListBox.ItemTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
          <Border Background="#EEECE6" Width="40" Height="48"><Grid><TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" Foreground="#9B9588" FontSize="18"/><Image Source="{Binding Portrait}" Stretch="Uniform" VerticalAlignment="Bottom"/></Grid></Border>
-         <StackPanel Grid.Column="1"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding Badge}" Foreground="#735523" FontSize="11"/></Grid><TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#62686F" Margin="0,5,0,0"/></StackPanel>
+         <StackPanel Grid.Column="1"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding Badge}" Foreground="#735523" FontSize="11"/></Grid><TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#666F61" Margin="0,5,0,0"/></StackPanel>
         </Grid></DataTemplate></ListBox.ItemTemplate>
        </ListBox>
        <TextBlock x:Name="NpcCount" Grid.Row="2" Margin="16,0" Style="{StaticResource Subtle}"/>
       </Grid>
      </Border>
-     <Grid x:Name="NpcDetailGrid" Grid.Column="1" Margin="23,23,25,18">
+     <Grid x:Name="NpcDetailGrid" Grid.Column="1" Margin="21,14,23,12">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Image x:Name="DetailPortrait" Height="65" Width="55" HorizontalAlignment="Left"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="NpcName" Text="选择 NPC" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="NpcIdentity" Foreground="{StaticResource Secondary}"/></StackPanel></Grid><TextBlock x:Name="NpcCoverage" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,6,0,0"/><TextBlock x:Name="FieldHelp" TextWrapping="Wrap" Text="按配置 ID 修改。" FontSize="11" Foreground="#755929" Margin="0,9,0,0"/></StackPanel>
       <Grid Grid.Row="1" Margin="0,12,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ComboBox x:Name="NpcField" AutomationProperties.Name="人物编辑字段" Margin="0,0,12,0"/><ComboBox x:Name="Language" Grid.Column="1" Width="136" AutomationProperties.Name="编辑语言"><ComboBoxItem Content="简体中文"/><ComboBoxItem Content="繁体中文"/><ComboBoxItem Content="English"/></ComboBox></Grid>
@@ -129,22 +237,22 @@
       <CheckBox x:Name="UseAttitude" Grid.Row="3" Content="启用这个人物的个人关系态度" VerticalAlignment="Top" Visibility="Collapsed"/><TextBox x:Name="StyleEditor" Grid.Row="3" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Padding="12" FontSize="14" MaxLength="8000" AutomationProperties.Name="NPC 说话风格编辑框" MinHeight="90" SpellCheck.IsEnabled="False"/>
       <Grid Grid.Row="4" Margin="0,9,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Orientation="Horizontal"><Button x:Name="UndoNpc" Content="撤销此项修改" Style="{StaticResource Link}" Margin="0,0,10,0"/><Button x:Name="RestoreNpc" Content="恢复此字段原版" Style="{StaticResource Link}"/></StackPanel><TextBlock x:Name="CharacterCount" Grid.Column="1" Style="{StaticResource Subtle}"/></Grid>
       <Expander x:Name="OriginalExpander" Grid.Row="5" Header="原版对照" FontSize="12">
-       <TextBox x:Name="OriginalStyle" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxHeight="142" Background="#F5F6F6" Margin="0,8,0,0" AutomationProperties.Name="原版说话风格"/>
+       <TextBox x:Name="OriginalStyle" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxHeight="142" Background="#F1EDE0" Margin="0,8,0,0" AutomationProperties.Name="原版说话风格"/>
       </Expander>
      </Grid>
     </Grid>
     </Grid>
     <Grid x:Name="PromptsPage" Visibility="Collapsed" Margin="30,24,30,20">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <StackPanel><TextBlock Text="全局提示词" Style="{StaticResource SectionTitle}"/><TextBlock Text="修改共用模板，会影响使用该模板的所有人物。" Style="{StaticResource Subtle}"/></StackPanel>
+     <StackPanel><TextBlock Text="修改共用模板，会影响使用该模板的所有人物。" Style="{StaticResource Subtle}"/></StackPanel>
      <Grid Grid.Row="1" Margin="0,20,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions><ComboBox x:Name="PromptSelect" Margin="0,0,14,0" AutomationProperties.Name="全局提示词模板"/><ComboBox x:Name="PromptLanguage" Grid.Column="1" AutomationProperties.Name="模板语言"><ComboBoxItem Content="简体中文"/><ComboBoxItem Content="繁体中文"/><ComboBoxItem Content="English"/></ComboBox></Grid>
      <TextBlock x:Name="PromptHint" Grid.Row="2" FontSize="12" Foreground="#755929" Margin="0,0,0,12"/>
      <TextBox x:Name="PromptEditor" Grid.Row="3" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="24000" Padding="12" FontSize="14" AutomationProperties.Name="全局提示词编辑框"/>
      <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,9,0,8"><Button x:Name="UndoPrompt" Content="撤销此项修改" Style="{StaticResource Link}"/><Button x:Name="RestorePrompt" Content="恢复此模板原版" Style="{StaticResource Link}" Margin="12,0"/><TextBlock x:Name="PromptState" Style="{StaticResource Subtle}"/></StackPanel>
-     <Expander x:Name="PromptOriginalExpander" Grid.Row="5" Header="原版对照"><TextBox x:Name="PromptOriginal" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxHeight="140" Background="#F5F6F6" Margin="0,8,0,0"/></Expander>
+     <Expander x:Name="PromptOriginalExpander" Grid.Row="5" Header="原版对照"><TextBox x:Name="PromptOriginal" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxHeight="112" Background="#F1EDE0" Margin="0,8,0,0"/></Expander>
     </Grid>
     <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-     <StackPanel Margin="30,26,36,24"><TextBlock Text="安装与备份" Style="{StaticResource SectionTitle}"/><TextBlock Text="订阅后手动打开编辑器；保存游戏补丁时会自动启用配置。" Foreground="{StaticResource Secondary}"/>
+     <StackPanel Margin="30,26,36,24"><TextBlock Text="订阅后手动打开编辑器；保存游戏补丁时会自动启用配置。" Foreground="{StaticResource Secondary}"/>
       <Expander x:Name="LaunchHelp" Header="如何启动编辑器" Margin="0,16,0,0"><StackPanel Margin="0,10,0,0"><TextBlock Text="从 Steam 库的 steamapps\workshop\content\4209920\3808285511 文件夹，双击 WorldApart.AI.Editor.exe。" TextWrapping="Wrap"/><TextBlock Text="编辑器是游戏外程序，不能从游戏内的创意工坊页面启动。只编辑补丁时，保存后可以关闭编辑器；使用本地代理时需保持打开。" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel></Expander>
       <Button x:Name="CheckEffect" Content="检查生效…" HorizontalAlignment="Left" Margin="0,12,0,0"/>
       <TextBlock Text="游戏目录" FontWeight="SemiBold" Margin="0,26,0,8"/><TextBlock x:Name="GamePath"/><StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button x:Name="ChooseGame" Content="选择游戏目录" Margin="0,0,12,0"/><TextBlock x:Name="VersionState" Style="{StaticResource Subtle}"/></StackPanel>
@@ -156,16 +264,8 @@
       <TextBlock Text="停用编辑器配置" FontWeight="SemiBold" Margin="0,0,0,8"/><TextBlock Text="同时停用超时、人物字段和全局提示词覆盖。保留文件和草稿，重新启动游戏后生效。" Foreground="{StaticResource Secondary}" Margin="0,0,0,12"/><Button x:Name="DisableMod" Content="禁用配置" HorizontalAlignment="Left"/>
      </StackPanel>
     </ScrollViewer>
-    <ScrollViewer x:Name="RoadmapPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-     <StackPanel Margin="30,26,36,24"><TextBlock Text="后续功能" Style="{StaticResource SectionTitle}"/><TextBlock Text="以下模块暂未开放，不会修改游戏数据。" Foreground="{StaticResource Secondary}"/>
-      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,20"><StackPanel><TextBlock Text="模型参数与角色卡交换" FontWeight="SemiBold"/><TextBlock Text="调整模型采样参数；逐项导入、导出外部角色卡字段。" Margin="0,7,0,0" Foreground="{StaticResource Secondary}"/></StackPanel></Border>
-      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,20"><StackPanel><TextBlock Text="记忆管理与对话试验台" FontWeight="SemiBold"/><TextBlock Text="管理记忆，并比较不同人物方案的回复。" Margin="0,7,0,0" Foreground="{StaticResource Secondary}"/></StackPanel></Border>
-      <TextBlock Text="版本通过数据与游戏内验证后，再逐项开放。" Margin="0,24,0,0" Style="{StaticResource Subtle}"/>
-     </StackPanel>
-    </ScrollViewer>
-   </Grid>
   </Grid>
-  <Border x:Name="GameFooter" Grid.Row="2" Background="#F8F9F9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="22,12">
+  <Border x:Name="GameFooter" Grid.Column="1" Grid.Row="2" Background="#F0EADB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="22,12">
    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><TextBlock x:Name="DraftStatus" Text="没有未保存的修改" FontWeight="SemiBold"/><Button x:Name="ReviewChanges" Content="查看更改" Style="{StaticResource Link}" Margin="12,0,0,0"/></StackPanel><TextBlock x:Name="ActionHint" Text="修改后保存，重新启动游戏生效。" Style="{StaticResource Subtle}" Margin="0,3,18,0"/></StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="DiscardChanges" Content="放弃更改" Margin="0,0,10,0"/><Button x:Name="SaveChanges" Content="保存游戏补丁" Style="{StaticResource Primary}" MinWidth="130"/></StackPanel>

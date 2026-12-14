@@ -89,7 +89,7 @@ namespace WorldApartAI {
   }
   void Locate(EditChange change){
    if(change.FieldKey!=null&&change.NpcId<0){Get<RadioButton>("NavPrompts").IsChecked=true;var f=store.Fields[change.FieldKey];Get<ComboBox>("PromptSelect").SelectedItem=catalog.Prompts.First(p=>p.Key==f.TemplateKey);Get<ComboBox>("PromptLanguage").SelectedIndex=Array.IndexOf(new[]{"zh-Hans","zh-Hant","en-US"},f.Language);FillPrompt();return;}
-   if(change.NpcId<0){Get<RadioButton>("NavRequests").IsChecked=true;Get<TextBox>("TimeoutInput").Focus();return;}
+   if(change.NpcId<0){Get<RadioButton>("NavRequests").IsChecked=true;Get<TabControl>("ProviderTabs").SelectedIndex=1;Get<TextBox>("TimeoutInput").Focus();return;}
    Get<RadioButton>("NavNpc").IsChecked=true;Get<TextBox>("NpcSearch").Text=change.NpcId.ToString();Get<CheckBox>("OnlyChanged").IsChecked=false;Get<ListBox>("NpcList").SelectedItem=rows.First(r=>r.Npc.Id==change.NpcId);SetGallery(false);string field=change.FieldKey==null?"speakStyle":store.Fields[change.FieldKey].Field;Get<ComboBox>("NpcField").SelectedItem=Get<ComboBox>("NpcField").Items.Cast<FieldChoice>().First(f=>f.Key==field);if(change.Language!="value")Get<ComboBox>("Language").SelectedIndex=Array.IndexOf(new[]{"zh-Hans","zh-Hant","en-US"},change.Language);FillNpc();
   }
  }

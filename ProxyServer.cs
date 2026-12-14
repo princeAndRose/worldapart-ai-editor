@@ -41,7 +41,7 @@ namespace WorldApartAI {
   }
   public void Configure(StudioSettings value){StudioLibrary.Validate(value);lock(sync){
    // Invalidate accepted clients as well as upstream requests when permission changes.
-   if(running&&(settings.Port!=value.Port||settings.Upstream!=value.Upstream||settings.TrustedLanHttpOrigin!=value.TrustedLanHttpOrigin))Stop();
+   if(running&&(settings.ActiveProfile!=value.ActiveProfile||settings.Port!=value.Port||settings.Upstream!=value.Upstream||settings.TrustedLanHttpOrigin!=value.TrustedLanHttpOrigin))Stop();
    settings=Json.Read<StudioSettings>(Json.Write(value));if(!value.CaptureRequests)ClearLocked();
   }}
   public void Start(StudioSettings value){
@@ -71,8 +71,8 @@ namespace WorldApartAI {
     if(chat&&length==0){Error(incoming,411,"需要 Content-Length。");return;}
     if(headers.ContainsKey("Expect")){byte[] interim=Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");incoming.Write(interim,0,interim.Length);}
     var bytes=new byte[length];for(int pos=0;pos<length;){int read=incoming.Read(bytes,pos,length-pos);if(read==0)throw new IOException();pos+=read;}
-    byte[] outgoing=bytes;if(chat){string body=new UTF8Encoding(false,true).GetString(bytes);var trace=PromptTrace.Build(body,config);outgoing=Encoding.UTF8.GetBytes(trace.After);
-     if(config.CaptureRequests){var obj=Json.Obj(body);record=new RequestRecord{Model=obj.ContainsKey("model")?Convert.ToString(obj["model"]):"未指定模型",Before=trace.Before,After=trace.After,Characters=trace.AddedCharacters,Rules=String.Join("\n",trace.Decisions)+"\n\n实际加入正文：\n"+trace.Injected};
+    byte[] outgoing=bytes;if(chat){string body=new UTF8Encoding(false,true).GetString(bytes);var trace=PromptTrace.Build(body,config,true);outgoing=Encoding.UTF8.GetBytes(trace.After);
+     if(config.CaptureRequests){var obj=Json.Obj(trace.After);record=new RequestRecord{Model=obj.ContainsKey("model")?Convert.ToString(obj["model"]):"未指定模型",Before=trace.Before,After=trace.After,Characters=trace.AddedCharacters,Rules=String.Join("\n",trace.Decisions)+"\n\n实际加入正文：\n"+trace.Injected};
       lock(sync){if(epoch==generation){records.Insert(0,record);while(records.Count>20||records.Sum(r=>(long)r.Before.Length+r.After.Length)>8000000)records.RemoveAt(records.Count-1);Revision++;}}
      }
     }
@@ -81,7 +81,9 @@ namespace WorldApartAI {
     if(target.Port==config.Port&&Dns.GetHostAddresses(target.Host).Any(IPAddress.IsLoopback))throw new InvalidDataException("上游解析到了代理自身。");
     request=(HttpWebRequest)WebRequest.Create(target);request.Method=first[0];request.AllowAutoRedirect=false;request.Proxy=null;request.Timeout=config.TimeoutSeconds*1000;request.ReadWriteTimeout=config.TimeoutSeconds*1000;request.KeepAlive=false;
     request.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;request.ContentType="application/json";request.Accept="application/json, text/event-stream";
-    string auth;if(headers.TryGetValue("Authorization",out auth))request.Headers["Authorization"]=auth;
+    string auth;headers.TryGetValue("Authorization",out auth);
+    var profile=ModelProfile.Active(config);if(profile!=null)auth=profile.Authorization(auth);
+    if(!String.IsNullOrEmpty(auth))request.Headers["Authorization"]=auth;
     lock(sync){if(!running||runId!=run)throw new IOException();upstreams.Add(request);}
     using(var deadline=new Timer(delegate{try{request.Abort();client.Close();}catch{}},null,config.TimeoutSeconds*1000,Timeout.Infinite)){
      if(chat){request.ContentLength=outgoing.Length;using(var output=request.GetRequestStream())output.Write(outgoing,0,outgoing.Length);}

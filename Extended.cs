@@ -46,7 +46,7 @@ namespace WorldApartAI {
    if(f.Language=="value"){if(!(data is bool))throw new InvalidDataException("关系开关格式不兼容。");SetValue(f.Key,((bool)data)?"true":"false");}
    else{object value;if(Json.Dict(data).TryGetValue(f.Language,out value)){if(!(value is string))throw new InvalidDataException("提示词必须是文本。");SetValue(f.Key,(string)value);}}
   }
-  static string[] Variables(string text){return Regex.Matches(text??"",@"\{[A-Z][A-Z_0-9]*\}").Cast<Match>().Select(m=>m.Value).Distinct().OrderBy(s=>s).ToArray();}
+  internal static string[] Variables(string text){return Regex.Matches(text??"",@"\{[A-Z][A-Z_0-9]*\}").Cast<Match>().Select(m=>m.Value).Distinct().OrderBy(s=>s).ToArray();}
   public void ValidateExtra(){foreach(var e in Extra){var f=Fields[e.Key];if(e.Value==null||e.Value.Length>24000)throw new InvalidDataException("提示词过长。");if(f.NpcId<0&&!Variables(e.Value).SequenceEqual(Variables(f.Original)))throw new InvalidDataException(f.Title+" / "+f.Language+" 的模板变量与原版不同。请保留："+String.Join("、",Variables(f.Original)));}}
   public string VariableHint(string key){return String.Join("  ",Variables(Fields[key].Original));}
   void BuildExtra(Dictionary<string,object> p,Dictionary<string,byte[]> output){

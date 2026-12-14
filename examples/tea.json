@@ -1,0 +1,6 @@
+{
+  "Api": 1, "Id": "example.tea", "Name": "茶话", "Version": "1.0",
+  "Description": "示例规则。当玩家提到茶时，给这一轮对话加一句提示。",
+  "Hooks": ["before-send"], "Keyword": "茶",
+  "SystemText": "若适合当前情境，可以描写眼前的茶香，用一句话带过。"
+}
