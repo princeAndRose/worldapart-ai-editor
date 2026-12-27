@@ -14,38 +14,22 @@ namespace WorldApartAI {
   string gameRoot="";
   Catalog catalog;
   Store store;
-  string GameVersion(){
-   if(isolated)return "隔离测试";
-   string path=Path.Combine(gameRoot,"WorldApart_Data","il2cpp_data","Metadata","global-metadata.dat");
-   if(!File.Exists(path)||!File.Exists(Path.Combine(gameRoot,"WorldApart.exe")))return "";
-   return catalog.MatchVersion(Store.FileHash(path))??"";
-  }
+  bool Located {get{return GameInstall.Found(gameRoot);}}
   void LocateGame(){
    if(isolated){gameRoot=Environment.GetEnvironmentVariable("LINGSHU_TEST_GAME")??"";return;}
    string file=Path.Combine(home,"game.txt");
-   if(File.Exists(file))gameRoot=File.ReadAllText(file);
-   if(String.IsNullOrWhiteSpace(gameRoot)||!File.Exists(Path.Combine(gameRoot,"WorldApart.exe"))){
-    if(File.Exists(Path.Combine(Environment.CurrentDirectory,"WorldApart.exe"))){
-     gameRoot=Environment.CurrentDirectory;return;
-    }
-    for(var dir=new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);dir!=null;dir=dir.Parent){
-     if(File.Exists(Path.Combine(dir.FullName,"WorldApart.exe"))){gameRoot=dir.FullName;return;}
-     if(dir.Name.Equals("steamapps",StringComparison.OrdinalIgnoreCase)){
-      var game=Path.Combine(dir.FullName,"common","A1");
-      if(File.Exists(Path.Combine(game,"WorldApart.exe"))){gameRoot=game;return;}
-     }
-    }
+   gameRoot=GameInstall.Discover(File.Exists(file)?File.ReadAllText(file):"");
+   if(!Located){
     var old=Path.Combine(Old,"settings.json");
     try{if(File.Exists(old))gameRoot=Text(Json.Obj(File.ReadAllText(old)),"gameRoot");}catch{}
    }
   }
   internal WorkshopArt OpenArt(){
-   if(Assembly.GetExecutingAssembly().GetManifestResourceInfo("WorkshopIndex")==null)return null;
    LoadCatalog();
-   string metadata=Path.Combine(gameRoot,"WorldApart_Data","il2cpp_data","Metadata","global-metadata.dat");
-   bool match=!String.IsNullOrWhiteSpace(gameRoot)&&File.Exists(metadata)&&
-    File.Exists(Path.Combine(gameRoot,"WorldApart.exe"))&&catalog.MatchVersion(Store.FileHash(metadata))!=null;
-   return WorkshopArt.Load(catalog,match?gameRoot:"");
+   var assets=GameAssets.Open(gameRoot);
+   var tables=new GameTables(assets);
+   catalog=tables.Load(catalog);
+   return WorkshopArt.Load(catalog,assets,tables.Openings);
   }
   bool Running(){
    if(isolated)return simulatedRunning;
@@ -54,7 +38,7 @@ namespace WorldApartAI {
    return ps.Length!=0;
   }
   object Status(){
-   return new {version=GameVersion(),root=gameRoot,enabled=store.IsEnabled(),running=Running(),
+   return new {located=Located,root=gameRoot,enabled=store.IsEnabled(),running=Running(),
     waitSynced=store.HasWaitPatch&&store.Seconds==ActiveWait,backup=store.LastBackup};
   }
   string ModPath {
@@ -80,7 +64,7 @@ namespace WorldApartAI {
     using(var dlg=new OpenFileDialog{Filter="不问凡尘|WorldApart.exe",Title="定位游戏主程序"}){
      if(dlg.ShowDialog(owner)==DialogResult.OK){
       gameRoot=Path.GetDirectoryName(dlg.FileName);
-      if(GameVersion()!="")File.WriteAllText(Path.Combine(home,"game.txt"),gameRoot);
+      if(Located)File.WriteAllText(Path.Combine(home,"game.txt"),gameRoot);
      }
     }
     return Status();
@@ -91,13 +75,15 @@ namespace WorldApartAI {
     var lang=Text(a,"lang");
     var list=store.Fields.Values.Where(f=>f.NpcId==id&&(f.Language==lang||f.Language=="value"))
      .Select(f=>new {key=f.Key,name=f.TemplateKey??f.Field,title=f.Title,value=store.Value(f.Key,false),original=f.Original,hint=store.VariableHint(f.Key)}).ToList();
-    if(id>=0&&!catalog.Npcs.First(n=>n.Id==id).BackgroundOnly)
+    var npc=id<0?null:catalog.Npcs.FirstOrDefault(n=>n.Id==id);
+    if(id>=0&&npc==null)throw new InvalidDataException("当前游戏目录中没有编号 "+id+" 的人物，请更换绑定目标。");
+    if(npc!=null&&!npc.BackgroundOnly)
      list.Insert(0,new {key=Store.NpcKey(id,"speakStyle",lang),name="speakStyle",title="说话风格",value=store.Style(id,lang,false),original=store.Style(id,lang,true),hint=""});
     return list;
    }
    if(type=="apply"||type=="disable"){
-    if(GameVersion()=="")throw new InvalidDataException("请先在游戏联动中定位支持的游戏版本。");
     if(type=="disable"){store.Disable(Running());ClearDeferred();return Status();}
+    if(!Located)throw new InvalidDataException("请先在游戏联动中选择包含 WorldApart.exe 和 WorldApart_Data 的游戏目录。");
     if(models.LoadError!=null)throw new InvalidDataException(models.LoadError);
     var values=new List<PresetValue>();
     foreach(var row in Json.List(a["changes"]).Select(Json.Dict)){

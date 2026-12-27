@@ -8,7 +8,7 @@ import {
   type ButtonHTMLAttributes,
 } from 'react'
 import { X } from 'lucide-react'
-import { type Person, type Desk, type Models, type Profile, type NPC } from './data'
+import { portrait, type Person, type Desk, type Models, type Profile, type NPC } from './data'
 
 export const nav = ['造境', '人物志', '世界书', '提示词', '模型', '游戏联动'] as const
 export const navLabels: Record<(typeof nav)[number], string> = {
@@ -110,7 +110,7 @@ export function Seal({
 }
 
 export function Portrait({ who, extra = '' }: { who: Person; extra?: string }) {
-  const src = who.custom || who.portrait
+  const src = portrait(who)
   return (
     <div className={'portrait ' + extra}>
       {src ? <img alt="" draggable={false} src={src} /> : <b>{who.name[0] || '人'}</b>}

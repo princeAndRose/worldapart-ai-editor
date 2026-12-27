@@ -7,28 +7,30 @@ namespace WorldApartAI {
   static void Check(bool ok,string name){if(!ok)throw new Exception("Feedback: "+name);}
   static void Reject(Action a,string name){bool failed=false;try{a();}catch{failed=true;}Check(failed,name);}
   public static void Run(string folder,Catalog catalog){
-   if(catalog.ImportVersions!=null)foreach(var previous in catalog.ImportVersions){
-    Check(catalog.MatchVersion(previous.Key)==null&&catalog.CanImport(previous.Key),"import permission does not recognize old game");
+   foreach(string source in new[]{new string('a',64),null}){
     var migrated=new Store(Path.Combine(folder,"migration-"+Guid.NewGuid().ToString("N")),catalog,new MemoryPrefs());
     string bg=Store.NpcKey(120305,"propPlot","zh-Hans"),hidden=Store.NpcKey(120305,"hiddenPersona","zh-Hans");
     migrated.SetValue(hidden,"保留新添字段草稿");migrated.SetStyle(120305,"zh-Hans","保留新版风格草稿");
-    var plan=new CharacterPlan{NpcId=120305,MetadataHash=previous.Key,Values=new[]{"zh-Hans","zh-Hant","en-US"}.Select(l=>new PresetValue{Key=Store.NpcKey(120305,"propPlot",l),Value="旧背景方案"}).ToList()};
+    var plan=new CharacterPlan{NpcId=120305,MetadataHash=source,Values=new[]{"zh-Hans","zh-Hant","en-US"}.Select(l=>new PresetValue{Key=Store.NpcKey(120305,"propPlot",l),Value="旧背景方案"}).ToList()};
     plan.Apply(migrated,120305);Check(migrated.Value(bg,false)=="旧背景方案"&&migrated.Value(hidden,false)=="保留新添字段草稿"&&migrated.Style(120305,"zh-Hans",false)=="保留新版风格草稿","legacy background plan preserves newly added persona");
-    var legacyPreset=migrated.ExportPreset();legacyPreset.MetadataHash=previous.Key;legacyPreset.TimeoutSeconds=600;migrated.ImportPreset(legacyPreset);migrated.Save(false);
+    var legacyPreset=migrated.ExportPreset();legacyPreset.MetadataHash=source;legacyPreset.TimeoutSeconds=600;migrated.ImportPreset(legacyPreset);migrated.Save(false);
     var reread=new Store(migrated.Root,catalog,new MemoryPrefs());Check(reread.Seconds==600&&reread.Value(bg,false)=="旧背景方案","legacy import save reload");
-    string legacyBefore=Json.Write(migrated.ExportPreset());plan.MetadataHash=catalog.MetadataHash;Reject(delegate{plan.Apply(migrated,120305);},"current plan still requires full fields");
-    plan.MetadataHash=new string('0',64);Reject(delegate{plan.Apply(migrated,120305);},"unknown plan rejected");legacyPreset.MetadataHash=new string('0',64);Reject(delegate{migrated.ImportPreset(legacyPreset);},"unknown legacyPreset rejected");
+    string legacyBefore=Json.Write(migrated.ExportPreset());
+    plan.Values[0].Key=Store.NpcKey(120305,"missing","zh-Hans");
+    Reject(delegate{plan.Apply(migrated,120305);},"removed plan field rejected");
+    legacyPreset.Values.Add(new PresetValue{Key="npc/120305/missing/zh-Hans",Value="不适用"});
+    Reject(delegate{migrated.ImportPreset(legacyPreset);},"removed preset field rejected");
     Check(Json.Write(migrated.ExportPreset())==legacyBefore,"rejected migrations are atomic");
    }
-   if(catalog.CompatibleVersions!=null)foreach(var previous in catalog.CompatibleVersions){
-    var oldCatalog=Json.Read<Catalog>(Json.Write(catalog));oldCatalog.MetadataHash=previous.Key;oldCatalog.Version=previous.Value;
+   {
+    var oldCatalog=Json.Read<Catalog>(Json.Write(catalog));oldCatalog.MetadataHash=new string('b',64);oldCatalog.Version="snapshot";
     var oldStore=new Store(Path.Combine(folder,"previous-"+Guid.NewGuid().ToString("N")),oldCatalog,new MemoryPrefs());
     string priorKey=Store.NpcKey(110402,"propPlot","zh-Hans");oldStore.Seconds=600;oldStore.SetValue(priorKey,"旧版背景方案");
     var oldPreset=oldStore.ExportPreset();var oldPlan=CharacterPlan.Capture(oldStore,110402,"更新前方案");oldStore.Save(false);
     var upgraded=new Store(oldStore.Root,catalog,new MemoryPrefs());Check(upgraded.Seconds==600&&upgraded.Value(priorKey,false)=="旧版背景方案","saved overrides survive game update");
     upgraded.SetValue(priorKey,"新版草稿");upgraded.ImportPreset(oldPreset);Check(upgraded.Seconds==600&&upgraded.Value(priorKey,false)=="旧版背景方案","previous compatible preset imports");
     upgraded.SetValue(priorKey,"另一份草稿");oldPlan.Apply(upgraded,110402);Check(upgraded.Value(priorKey,false)=="旧版背景方案","previous compatible plan applies");
-    oldPreset.MetadataHash=new string('0',64);string snapshot=Json.Write(upgraded.ExportPreset());Reject(delegate{upgraded.ImportPreset(oldPreset);},"unverified version remains rejected");Check(snapshot==Json.Write(upgraded.ExportPreset()),"rejected version leaves draft intact");
+    oldPreset.MetadataHash=null;oldPreset.Version=2;string snapshot=Json.Write(upgraded.ExportPreset());Reject(delegate{upgraded.ImportPreset(oldPreset);},"invalid format version rejected");Check(snapshot==Json.Write(upgraded.ExportPreset()),"rejected format leaves draft intact");
    }
    var store=new Store(Path.Combine(folder,"feedback-"+Guid.NewGuid().ToString("N")),catalog,new MemoryPrefs());
    Check(catalog.Npcs.All(n=>n.Id>0),"placeholder IDs excluded from character and prompt routing");

@@ -3,6 +3,9 @@
 *
 !.gitignore
 !Core.cs
+!UnityBundle.cs
+!GameTables.cs
+!GameSprite.cs
 !Diagnostics.cs
 !FeedbackTests.cs
 !Extended.cs

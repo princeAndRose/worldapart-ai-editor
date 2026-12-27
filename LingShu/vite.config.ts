@@ -1,3 +1,3 @@
 import { defineConfig } from 'vite'
 
-export default defineConfig({ publicDir: 'light' })
+export default defineConfig(({ mode }) => ({ publicDir: mode === 'workshop' ? 'vendor/workshop-public' : 'light' }))

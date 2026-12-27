@@ -1,10 +1,10 @@
 # 灵枢 · 不问凡尘
 
-Windows x64 本地创作预览版 1.0 玄漆影月版 Preview 4。完整解压后双击 `LingShu.exe`，保留同目录的 DLL 和 `web` 文件夹。系统需要 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。内置人物目录与立绘来自本机游戏 0.64.7594682。
+Windows x64 本地创作预览版 1.0 玄漆影月版 Preview 5。完整解压后双击 `LingShu.exe`，保留同目录的 DLL 和 `web` 文件夹。系统需要 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。灵枢不限制游戏版本。更新游戏后重启灵枢，人物与模板会从本机刷新。
 
-从 [Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3808285511) 订阅后，进入对应 Steam 库的 `steamapps/workshop/content/4209920/3808285511` 目录。打开 **LingShu.exe** 进入灵枢。原有的 **WorldApart.AI.Editor.exe** 仍可打开经典版 0.4.7，经典版说明在 `Classic-README.md`。灵枢读取经典版内的头像，请保留这个文件。
+从 [Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3808285511) 订阅后，进入对应 Steam 库的 `steamapps/workshop/content/4209920/3808285511` 目录。打开 **LingShu.exe** 进入灵枢。**WorldApart.AI.Editor.exe** 可打开经典工作台 0.5.0 预览版，经典版说明在 `Classic-README.md`。灵枢读取经典版内的头像，请保留这个文件。
 
-工坊版按需读取玩家本机安装的对话立绘和开场白。仅显示头像时，请在「游戏联动」点「定位游戏目录」，选择 `WorldApart.exe` 后重启灵枢。两版共用本机补丁，请一次只运行一个编辑器。取消订阅后，已写入的个人补丁仍然生效，停用前请退出游戏。
+工坊版从本机游戏读取头像、对话立绘和开场白。若某类资源无法读取，仍可用内置参考资料继续创作。绑定依据是人物编号。游戏更新可能更名或移除人物，写入前请核对目标。若目标已移除，可保留作品并另选绑定人物。暂时找不到的头像会以姓名首字或山水图代替，原图恢复后会重新显示。仅显示头像时，请在「游戏联动」点「定位游戏目录」，选择 `WorldApart.exe` 后重启灵枢。两版共用本机补丁，请一次只运行一个编辑器。取消订阅后，已写入的个人补丁仍然生效，停用前请退出游戏。
 
 ## 先写一个人
 
@@ -46,7 +46,7 @@ Windows x64 本地创作预览版 1.0 玄漆影月版 Preview 4。完整解压�
 
 ## 从源码构建
 
-在 LingShu 源码目录中运行 `npm ci`，再运行 `pwsh -File .\build.ps1 -Package`。需 Windows、Node.js、PowerShell 7、.NET Framework 编译器和父目录本地生成的 catalog.json、portraits.zip。首次构建还需要 Python、UnityPy 和与目录数据匹配的本机游戏。prepare-art.py 会在 light 目录下提取对话立绘和生成开场白索引。WebView2 SDK 按固定版本和散列下载。程序输出在 release 子目录。内含本机生成的游戏目录和肖像的本地包请勿直接公开分发。
+在 LingShu 源码目录中运行 `npm ci`，再运行 `pwsh -File .\build.ps1 -Package`。需 Windows、Node.js、PowerShell 7、.NET Framework 编译器和父目录本地生成的 catalog.json、portraits.zip。首次构建还需要 Python、UnityPy 和本机游戏。prepare-art.py 会在 light 目录下提取对话立绘和生成开场白索引。WebView2 SDK 按固定版本和散列下载。程序输出在 release 子目录。内含本机生成的游戏目录和肖像的本地包请勿直接公开分发。
 
 ## 本地验证
 

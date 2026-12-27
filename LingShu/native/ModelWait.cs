@@ -62,7 +62,7 @@ namespace WorldApartAI {
     }
     if(retry&&File.ReadAllText(DeferredPath)!=store.WaitFingerprint)
      throw new IOException("其他工具修改了补丁，请在游戏联动中核对。");
-    if(GameVersion()=="")throw new InvalidDataException("请在游戏联动中定位兼容的游戏版本。");
+    if(!Located)throw new InvalidDataException("请在游戏联动中定位游戏目录。");
     if(Running()){
      File.WriteAllText(DeferredPath,store.WaitFingerprint);
      ignoreDeferred=false;

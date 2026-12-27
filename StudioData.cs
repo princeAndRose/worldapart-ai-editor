@@ -16,9 +16,12 @@ namespace WorldApartAI {
   }
   public void Apply(Store store,int id){
    if(id!=NpcId||Values==null||Values.Any(v=>v==null||v.Key==null||!v.Key.StartsWith("npc/"+id+"/",StringComparison.Ordinal)))throw new InvalidDataException("此方案属于另一个人物，未修改草稿。");
-   var expected=Capture(store,id,"检查").Values.Select(v=>v.Key).OrderBy(k=>k).ToArray();
-   var keys=Values.Select(v=>v.Key).ToArray();bool legacy=store.Catalog.CanImport(MetadataHash)&&store.Catalog.MatchVersion(MetadataHash)==null;
-   if(legacy?(keys.Length==0||keys.Distinct().Count()!=keys.Length||keys.Any(k=>!expected.Contains(k))):!keys.OrderBy(k=>k).SequenceEqual(expected))throw new InvalidDataException("方案字段与当前人物不匹配，请保留旧方案并重新建立。");
+   // An older plan may only cover the background. Restore complete fields, leaving new ones alone.
+   var expected=Capture(store,id,"检查").Values.Select(v=>v.Key).ToArray();
+   var keys=new HashSet<string>(Values.Select(v=>v.Key));
+   var groups=expected.GroupBy(k=>k.Substring(0,k.LastIndexOf('/')));
+   if(keys.Count==0||keys.Count!=Values.Count||!keys.IsSubsetOf(expected)||
+      groups.Any(g=>g.Any(keys.Contains)&&!g.All(keys.Contains)))throw new InvalidDataException("方案字段与当前人物不匹配，请保留旧方案并重新建立。");
    store.ImportPreset(new EditorPreset{Format="WorldApart.AI.Editor.Preset",Version=1,MetadataHash=MetadataHash,TimeoutSeconds=store.Seconds,Values=Values});
   }
  }
@@ -63,7 +66,7 @@ namespace WorldApartAI {
    // retaining their address. Starting/forwarding still requires the exact grant.
    ProxyServer.ValidateUpstream(data.Upstream,data.Port,data.TrustedLanHttpOrigin,false);
    ModelProfile.Validate(data);EditorPlugin.Validate(data);
-   if(data.Plans.Any(p=>p==null||String.IsNullOrWhiteSpace(p.Id)||String.IsNullOrWhiteSpace(p.Name)||p.Name.Length>80||String.IsNullOrEmpty(p.MetadataHash)||p.MetadataHash.Length!=64||p.Values==null||p.Values.Count>1000)||data.Plans.Select(p=>p.Id).Distinct().Count()!=data.Plans.Count)throw new InvalidDataException("人物方案结构不合法。");
+   if(data.Plans.Any(p=>p==null||String.IsNullOrWhiteSpace(p.Id)||String.IsNullOrWhiteSpace(p.Name)||p.Name.Length>80||p.Values==null||p.Values.Count>1000)||data.Plans.Select(p=>p.Id).Distinct().Count()!=data.Plans.Count)throw new InvalidDataException("人物方案结构不合法。");
    foreach(var plan in data.Plans)if(plan.Values.Any(v=>v==null||v.Key==null||v.Value==null||v.Value.Length>24000||!v.Key.StartsWith("npc/"+plan.NpcId+"/",StringComparison.Ordinal))||plan.Values.Select(v=>v.Key).Distinct().Count()!=plan.Values.Count)throw new InvalidDataException("人物方案字段不合法。");
    if(data.Entries.Any(e=>e==null||String.IsNullOrWhiteSpace(e.Id))||data.Entries.Select(e=>e.Id).Distinct().Count()!=data.Entries.Count)throw new InvalidDataException("世界书条目 ID 重复或缺失。");
    foreach(var e in data.Entries){

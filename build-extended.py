@@ -1,12 +1,11 @@
 """Build portrait thumbnails after build-catalog.py; does not modify catalog data."""
 from pathlib import Path
-import json,sys,zipfile,io,hashlib,argparse
+import json,sys,zipfile,io,argparse
 root=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
 parser.add_argument('--game',type=Path,default=root.parent)
 args=parser.parse_args()
 c=json.loads((root/'catalog.json').read_text('utf-8'))
-assert hashlib.sha256((args.game/'WorldApart_Data/il2cpp_data/Metadata/global-metadata.dat').read_bytes()).hexdigest()==c['MetadataHash']
 import UnityPy
 from PIL import Image
 pkg=args.game/'WorldApart_Data/StreamingAssets/yoo/DefaultPackage'

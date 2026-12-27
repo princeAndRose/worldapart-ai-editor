@@ -50,12 +50,25 @@ namespace WorldApartAI {
    expect(621,true);
    Game("apply",Json.Obj("{\"changes\":[],\"seconds\":42}"),null);
    expect(415,true);
+   var installed=gameRoot;
+   gameRoot=Path.Combine(home,"empty-directory");
+   if(Located)throw new Exception("Invalid directory recognized");
    Game("disable",Json.Obj("{}"),null);
+   bool rejected=false;
+   try{Game("apply",Json.Obj("{\"changes\":[]}"),null);}catch(InvalidDataException){rejected=true;}
+   if(!rejected||store.IsEnabled())throw new Exception("Wrote without a game directory");
+   // A metadata-less install must support the same flows as the real game.
+   gameRoot=Path.Combine(home,"unlisted-build");
+   Directory.CreateDirectory(Path.Combine(gameRoot,"WorldApart_Data"));
+   File.WriteAllBytes(Path.Combine(gameRoot,"WorldApart.exe"),new byte[0]);
    select(profile.Id);expect(415,false);
    if(Deferred)throw new Exception("Disabled patch queued");
    Game("apply",Json.Obj("{\"changes\":[]}"),null);
    expect(profile.WaitSeconds,true);
-   return "wait sync OK · active, switch, no-op, deferred, conflict, disabled, re-enable";
+   select(alternate.Id);expect(415,true);
+   select(profile.Id);expect(profile.WaitSeconds,true);
+   gameRoot=installed;
+   return "wait sync OK · active, switch, no-op, deferred, conflict, disabled, re-enable, no metadata";
   }
   internal async Task<string> TestTools(){
    if(!isolated)throw new InvalidOperationException();
@@ -126,13 +139,17 @@ namespace WorldApartAI {
    log.AppendLine("Game artwork / header / proxy panel OK");
    if(art!=null){
     var lib=Json.Obj(Encoding.UTF8.GetString(art.Read("library.json")));
-    if(!art.hasArt||Json.Dict(lib["figures"]).Count!=356||Json.Dict(lib["intros"]).Count!=1636)
-     throw new Exception("Installed game artwork or opening lines did not match");
-    log.AppendLine("Installed 0.64 assets OK · 356 figures, 1636 openings");
+    var figures=Json.Dict(lib["figures"]).Count;
+    var openings=Json.Dict(lib["intros"]).Count;
+    if(!art.hasArt||figures<4||openings==0)throw new Exception("Installed artwork or openings missing");
+    log.AppendLine("Installed assets OK · "+figures+" figures, "+openings+" openings");
    }
    Func<string,string,Task<object>> run=(op,data)=>studio.Call(op,Json.Obj(data),Guid.NewGuid().ToString(),this);
    var npcs=Json.List(Json.Obj(Json.Write(new{items=await run("catalog","{}")}))["items"]);
    log.AppendLine("NPC "+npcs.Count);
+   var templates=Json.List(Json.Obj(Json.Write(new{items=await run("fields","{\"id\":-2,\"lang\":\"zh-Hans\"}")}))["items"]);
+   if(templates.Count==0)throw new Exception("Game templates missing");
+   log.AppendLine("Templates "+templates.Count);
    string npc=Studio.Text(Json.Dict(npcs.First()),"Id");
    var values=Json.List(Json.Obj(Json.Write(new{items=await run("fields","{\"id\":"+npc+",\"lang\":\"zh-Hans\"}")}))["items"]);
    var row=values.Select(Json.Dict).First(f=>Studio.Text(f,"name")=="propPlot");

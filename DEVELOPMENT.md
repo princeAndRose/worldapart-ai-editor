@@ -1,19 +1,20 @@
 # 从源码构建
 
-## 灵枢 1.0 Preview 4
+## 灵枢 1.0 Preview 5
 
 先用下文的步骤生成 `catalog.json` 和 `portraits.zip`。前端使用 React、TypeScript 和 Vite，桌面程序需要 Windows x64、.NET Framework 4.8 和 WebView2。常规开发构建和测试见 [LingShu/README.md](LingShu/README.md)。
 
-工坊包与本机预览包分开构建。准备已解压的 [经典版 0.4.7](https://github.com/princeAndRose/worldapart-ai-editor/releases/tag/v0.4.7)，使用与当前目录数据匹配的游戏安装，仓库位于游戏根目录下。用 PowerShell 7 从仓库根目录执行以下命令。
+工坊包与本机预览包分开构建。准备已解压的 [经典版 0.4.7](https://github.com/princeAndRose/worldapart-ai-editor/releases/tag/v0.4.7)，仅使用其中的空补丁和 Mod 清单。工坊构建可复用已有的本地目录快照与缩略图。用 PowerShell 7 从仓库根目录执行以下命令。
 
 ```powershell
 npm --prefix .\LingShu ci
 .\LingShu\build-workshop.ps1 -Classic .\classic-047 -Destination .\workshop-build
+pwsh -File .\LingShu\build.ps1
 npm --prefix .\LingShu run test:ui
 npm --prefix .\LingShu run test:desktop -- "..\workshop-build\LingShu.exe"
 ```
 
-构建脚本核对经典版校验值，沿用其头像资源。工坊版仅包含对话立绘和开场白的定位索引，运行时校验玩家安装的游戏文件后按需读取。桌面自检使用隔离的作品库、临时补丁与本机模拟模型。源码仓库不跟踪原始游戏数据、编译输出、玩家资料和私有发布记录。
+构建脚本从当前源码编译两个入口。`workshop-index.py` 仅记录配套工作台中缩略图的偏移、长度及工作台文件校验值。`UnityBundle.cs` 根据本机 YooAsset 清单与 UnityFS 对象目录查找资源。`GameTables.cs` 读取人物和提示词，`GameSprite.cs` 按需解码 BC3 贴图。工坊包不包含提取的对话立绘目录或开场白表。桌面自检使用隔离的作品库、临时补丁与本机模拟模型。源码仓库不跟踪原始游戏数据、编译输出、玩家资料和私有发布记录。
 
 ## 旧工作台和共用目录数据
 
@@ -25,12 +26,12 @@ Windows x64；系统自带 .NET Framework 4.x 编译器与 WPF。生成参考数
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements-dev.txt
 .venv/Scripts/python extract-tables.py --game 'D:/Steam/steamapps/common/A1' --out local-data
-.venv/Scripts/python build-catalog.py --game 'D:/Steam/steamapps/common/A1' --tables local-data --version 0.64.7594682
+.venv/Scripts/python build-catalog.py --tables local-data
 .venv/Scripts/python build-extended.py --game 'D:/Steam/steamapps/common/A1'
 ./build.ps1
 ```
 
-结果在 `dist/WorldApart.AI.Editor.exe`。`catalog.json` 和 `portraits.zip` 为本地生成资源，编译时嵌入 EXE，Git 不跟踪它们。不要用新版本号为未经验证的数据强行声明兼容；提取成功不等于游戏内加载和请求行为已验证。
+结果在 `dist/WorldApart.AI.Editor.exe`。`catalog.json` 和 `portraits.zip` 为本地生成资源，编译时嵌入 EXE，Git 不跟踪它们。`--version` 只给离线快照加标签。游戏更新时不需要维护哈希白名单。若游戏实际更改了表结构、资源格式或补丁加载方式，需按变化单独检查。
 
 ## 检查
 

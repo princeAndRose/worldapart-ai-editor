@@ -12,16 +12,24 @@ namespace WorldApartAI
 {
  public sealed class Catalog {
   public string MetadataHash; public string Version; public List<Npc> Npcs;
-  public Dictionary<string,string> CompatibleVersions;
-  public Dictionary<string,string> ImportVersions;
-  public bool CanImport(string hash){return MatchVersion(hash)!=null||(hash!=null&&ImportVersions!=null&&ImportVersions.ContainsKey(hash));}
   public List<PromptTemplate> Prompts;
-  public string MatchVersion(string hash) {
-   if(String.IsNullOrEmpty(hash))return null;
-   if(String.Equals(hash,MetadataHash,StringComparison.OrdinalIgnoreCase))return Version;
-   if(CompatibleVersions!=null)foreach(var pair in CompatibleVersions)
-    if(String.Equals(hash,pair.Key,StringComparison.OrdinalIgnoreCase))return pair.Value;
-   return null;
+ }
+ public static class GameInstall {
+  public static bool Found(string root){
+   return !String.IsNullOrWhiteSpace(root)&&Directory.Exists(root)&&
+    File.Exists(Path.Combine(root,"WorldApart.exe"))&&Directory.Exists(Path.Combine(root,"WorldApart_Data"));
+  }
+  public static string Discover(string saved){
+   if(Found(saved))return saved;
+   if(Found(Environment.CurrentDirectory))return Environment.CurrentDirectory;
+   for(var dir=new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);dir!=null;dir=dir.Parent){
+    if(Found(dir.FullName))return dir.FullName;
+    if(dir.Name.Equals("steamapps",StringComparison.OrdinalIgnoreCase)){
+     var candidate=Path.Combine(dir.FullName,"common","A1");
+     if(Found(candidate))return candidate;
+    }
+   }
+   return "";
   }
  }
  public sealed class Npc {

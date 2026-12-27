@@ -4,7 +4,7 @@ Set-Location -LiteralPath $PSScriptRoot
 $target=Join-Path $PSScriptRoot 'release'
 $extra=@()
 if($WorkshopOut){
- if(-not $NativeOnly -or $Package){throw 'Use build-workshop.ps1 for the Workshop build'}
+ if($WebOnly -or $Package){throw 'Use build-workshop.ps1 for the Workshop build'}
  $target=[IO.Path]::GetFullPath($WorkshopOut)
  $extra=@('/resource:vendor\workshop-index.json,WorkshopIndex')
 }
@@ -48,26 +48,40 @@ if(-not $WebOnly){
  Copy-Item "$sdk\lib\net462\Microsoft.Web.WebView2.Core.dll","$sdk\lib\net462\Microsoft.Web.WebView2.WinForms.dll","$sdk\runtimes\win-x64\native\WebView2Loader.dll" -Destination $target
  $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
  New-LingShuIcon
- & $compiler /nologo /target:winexe /win32icon:vendor\LingShu.ico /platform:x64 /utf8output /codepage:65001 /optimize+ "/reference:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF\System.Speech.dll" /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.Security.dll /reference:System.IO.Compression.dll "/reference:$target\Microsoft.Web.WebView2.Core.dll" "/reference:$target\Microsoft.Web.WebView2.WinForms.dll" /resource:..\catalog.json,Catalog @extra "/out:$target\LingShu.exe" native\*.cs ..\Core.cs ..\Extended.cs ..\Providers.cs ..\ProxyServer.cs ..\StudioData.cs ..\Tavern.cs ..\Extensions.cs
+ & $compiler /nologo /target:winexe /win32icon:vendor\LingShu.ico /platform:x64 /utf8output /codepage:65001 /optimize+ "/reference:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF\System.Speech.dll" /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.Security.dll /reference:System.IO.Compression.dll "/reference:$target\Microsoft.Web.WebView2.Core.dll" "/reference:$target\Microsoft.Web.WebView2.WinForms.dll" /resource:..\catalog.json,Catalog @extra "/out:$target\LingShu.exe" native\*.cs ..\Core.cs ..\UnityBundle.cs ..\GameTables.cs ..\GameSprite.cs ..\Extended.cs ..\Providers.cs ..\ProxyServer.cs ..\StudioData.cs ..\Tavern.cs ..\Extensions.cs
  if($LASTEXITCODE){throw 'Desktop build failed'}
 }
 if(-not $NativeOnly){
- python .\prepare-art.py
- if($LASTEXITCODE){throw 'Game artwork preparation failed'}
  if(-not (Test-Path node_modules)){npm ci --no-fund --no-audit}
- npm run build -- --outDir release/web --emptyOutDir
- if($LASTEXITCODE){throw 'Web build failed'}
- Copy-Item node_modules\@fontsource-variable\noto-serif-sc\LICENSE release\FONT-LICENSE.txt
- foreach($library in @('react','react-dom','scheduler','lucide-react')){
-  Copy-Item -LiteralPath "node_modules\$library\LICENSE" -Destination "release\$library-LICENSE.txt"
+ if($WorkshopOut){
+  # Only ship the UI. Never prepare or copy a developer's game art into the Workshop folder.
+  $null=New-Item -ItemType Directory -Force -Path vendor\workshop-public
+  Copy-Item -LiteralPath 'light\landscape.png' -Destination vendor\workshop-public
+  npm run build -- --mode workshop --outDir vendor/workshop-web --emptyOutDir
+  if($LASTEXITCODE){throw 'Workshop web build failed'}
+  $null=New-Item -ItemType Directory -Force -Path (Join-Path $target 'web\assets')
+  Copy-Item -LiteralPath 'vendor\workshop-web\index.html','light\landscape.png' -Destination (Join-Path $target 'web')
+  Get-ChildItem -LiteralPath 'vendor\workshop-web\assets' -File | Where-Object {
+   $_.Name -match '^(?:index-[\w-]+\.(?:css|js)|noto-serif-sc-[\w-]+\.woff2)$'
+  } | Copy-Item -Destination (Join-Path $target 'web\assets')
+ }else{
+  python .\prepare-art.py
+  if($LASTEXITCODE){throw 'Game artwork preparation failed'}
+  npm run build -- --outDir release/web --emptyOutDir
+  if($LASTEXITCODE){throw 'Web build failed'}
  }
- Copy-Item -LiteralPath vendor\webview2\LICENSE.txt -Destination release\WebView2-LICENSE.txt
- Copy-Item -LiteralPath vendor\webview2\NOTICE.txt -Destination release\WebView2-NOTICE.txt
- Copy-Item -LiteralPath README.md -Destination release\README.md
- $null=New-Item -ItemType Directory -Force -Path release\examples
- Copy-Item -LiteralPath '..\examples\tea.json','..\examples\service.json','..\examples\plugin.py','..\docs\plugins.md' -Destination release\examples
+ Copy-Item node_modules\@fontsource-variable\noto-serif-sc\LICENSE "$target\FONT-LICENSE.txt"
+ foreach($library in @('react','react-dom','scheduler','lucide-react')){
+  Copy-Item -LiteralPath "node_modules\$library\LICENSE" -Destination "$target\$library-LICENSE.txt"
+ }
+ Copy-Item -LiteralPath vendor\webview2\LICENSE.txt -Destination "$target\WebView2-LICENSE.txt"
+ Copy-Item -LiteralPath vendor\webview2\NOTICE.txt -Destination "$target\WebView2-NOTICE.txt"
+ Copy-Item -LiteralPath README.md -Destination "$target\README.md"
+ $null=New-Item -ItemType Directory -Force -Path "$target\examples"
+ Copy-Item -LiteralPath '..\examples\tea.json','..\examples\service.json','..\examples\plugin.py','..\docs\plugins.md' -Destination "$target\examples"
 }
 if($Package){
  $null=New-Item -ItemType Directory -Force -Path '..\dist'
- Compress-Archive -CompressionLevel Fastest -Path 'release\*' -DestinationPath '..\dist\LingShu-1.0-preview.4-win-x64.zip' -Force
+ $version=(Get-Content -LiteralPath 'package.json' -Raw -Encoding utf8 | ConvertFrom-Json).version
+ Compress-Archive -CompressionLevel Fastest -Path 'release\*' -DestinationPath "..\dist\LingShu-$version-win-x64.zip" -Force
 }

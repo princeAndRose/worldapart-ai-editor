@@ -128,27 +128,34 @@ type GamePerson = Pick<Person, 'name' | 'title' | 'background' | 'style' | 'gree
 }
 type Library = {
   localArt?: boolean
+  localOpenings?: boolean
   people: GamePerson[]
   figures: Record<string, string>
   avatars: Record<string, string>
   intros: Record<number, Record<string, string>>
 }
 export let library: Library
+let portraits: Set<string>
 export async function loadLibrary() {
   const res = await fetch('./library.json')
   if (!res.ok) throw Error('缺少游戏人物索引，请检查灵枢安装目录。')
   library = await res.json()
+  portraits = new Set(Object.values(library.avatars).map((file) => './portraits/' + file))
+}
+// Keep the original path in the work even while its game bundle is unavailable.
+export function portrait(p: Draft) {
+  return p.custom || (p.portrait && portraits.has(p.portrait) ? p.portrait : undefined)
 }
 function figure(p: Draft) {
-  const file = p.portrait?.split('/').pop()
+  const file = !p.custom && portrait(p)?.split('/').pop()
   return file ? library.figures[file] : undefined
 }
 export function artType(p: Draft) {
-  return p.custom ? 'custom' : figure(p) ? 'figure' : p.portrait ? 'head' : 'empty'
+  return p.custom ? 'custom' : figure(p) ? 'figure' : portrait(p) ? 'head' : 'empty'
 }
 export function photo(p: Draft) {
   const file = figure(p)
-  return p.custom || (file ? './figures/' + file : p.portrait) || './landscape.png'
+  return file ? './figures/' + file : portrait(p) || './landscape.png'
 }
 export const blankLore = (name = '新条目', keys = '', content = ''): Lore => ({
   Id: uid(),
@@ -211,8 +218,13 @@ export function snapshot(c: Person, title: string) {
 }
 export function seeds(): Desk {
   const people = library.people.map((p) =>
-    person({ ...p, origin: '游戏人物', pendingOpening: library.localArt === false ? p.npc : undefined }),
+    person({
+      ...p,
+      origin: '游戏人物',
+      pendingOpening: (library.localOpenings ?? library.localArt) === false ? p.npc : undefined,
+    }),
   )
+  if (!people.length) people.push(person())
   return { edition: 3, people, current: people[0].id, user: '我', still: false, scale: 100 }
 }
 
@@ -259,7 +271,7 @@ async function demoIndex(p: Person) {
 }
 export async function upgradeDesk(desk: Desk): Promise<Desk> {
   // A first launch away from Steam may precede locating the game. Only fill untouched openings.
-  if (library.localArt && desk.people.some((p) => p.pendingOpening != null)) {
+  if ((library.localOpenings ?? library.localArt) && desk.people.some((p) => p.pendingOpening != null)) {
     desk = {
       ...desk,
       people: desk.people.map((p) => {

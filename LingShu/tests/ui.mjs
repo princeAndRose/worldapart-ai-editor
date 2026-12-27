@@ -35,7 +35,7 @@ const serve = (route) => {
   return route.fulfill({ path: file })
 }
 await page.route('**/*', serve)
-await page.addInitScript((catalog) => {
+function initBridge(catalog) {
   let receive,
     replies = 0
   const state = {
@@ -58,7 +58,7 @@ await page.addInitScript((catalog) => {
     plugins: [],
   }
   const status = (window.statusFixture = {
-    version: 'test',
+    located: true,
     root: '隔离测试',
     running: false,
     enabled: false,
@@ -212,7 +212,9 @@ await page.addInitScript((catalog) => {
       setTimeout(() => receive({ data }), 10)
     },
   }
-}, catalog)
+}
+const mockDesktop = (target) => target.addInitScript(initBridge, catalog)
+await mockDesktop(page)
 
 const loc = (s) => page.locator(s)
 const btn = (name) => page.getByRole('button', { name, exact: true }).first()
@@ -484,6 +486,15 @@ try {
   await btn('刷新状态').waitFor()
   if (await btn('停用补丁').isVisible()) await click('停用补丁')
   await btn('启用补丁').waitFor()
+  assert.equal(await btn('启用补丁').isEnabled(), true)
+  await page.evaluate(() => (window.statusFixture.located = false))
+  await click('刷新状态')
+  await page.getByText('请选择游戏目录', { exact: false }).waitFor()
+  assert.equal(await btn('启用补丁').isDisabled(), true)
+  await page.evaluate(() => (window.statusFixture.located = true))
+  await click('刷新状态')
+  await page.getByText('已定位游戏目录', { exact: false }).waitFor()
+  assert.equal(await btn('启用补丁').isEnabled(), true)
   assert.doesNotMatch(await loc('.room').innerText(), /LM Studio|Ollama|已同步|\d+ 秒/)
   await screen('game')
   await page.evaluate(() => Object.assign(window.statusFixture, { enabled: true, waitSynced: false }))
@@ -637,17 +648,26 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   await firstRun.route('**/*', serve)
+  await mockDesktop(firstRun)
+  const dynamic = 'game-100000.png'
+  const alternate = { ...art.avatars, 'portrait/test.png': dynamic }
+  const figures = { ...art.figures, [dynamic]: art.figures[art.people[0].portrait.split('/').pop()] }
+  let missing = false
+  await firstRun.route('https://lingshu.local/portraits/' + dynamic, (route) =>
+    missing ? route.fulfill({ status: 404 }) : route.fulfill({ path: join(web, art.people[0].portrait) }),
+  )
   let located = false
   await firstRun.route('https://lingshu.local/library.json', (route) =>
     route.fulfill({
       json: located
-        ? { ...art, localArt: true }
+        ? { ...art, localArt: true, avatars: missing ? art.avatars : alternate, figures: missing ? art.figures : figures }
         : {
             ...art,
+            avatars: alternate,
             localArt: false,
             figures: {},
             intros: {},
-            people: art.people.map((p) => ({ ...p, greeting: '' })),
+            people: art.people.map((p, i) => ({ ...p, greeting: '', portrait: i ? p.portrait : './portraits/' + dynamic })),
           },
     }),
   )
@@ -665,6 +685,18 @@ try {
   await firstClick('编辑人物')
   assert.equal(await opening.inputValue(), '玩家写下的开场白')
   await firstClick('返回首页')
+  missing = true
+  await firstRun.reload()
+  await firstRun.locator('.thumbs button[aria-label="选择苏倾盏"] b').waitFor()
+  assert.equal(await firstRun.locator('.heroArt').count(), 0)
+  await firstClick('编辑人物')
+  await firstClick('角色卡')
+  await firstClick('导出图片卡 (PNG)')
+  await firstRun.waitForFunction(() => window.calls.some((c) => c.type === 'export' && c.args.png?.length > 5000))
+  missing = false
+  await firstRun.reload()
+  await firstRun.locator('.heroArt.figure').waitFor()
+  console.log('OK missing game portrait, PNG fallback, recover original artwork on reconnect')
   await firstClick('选择陆浩元')
   await firstClick('编辑人物')
   assert.ok(art.people[1].greeting)

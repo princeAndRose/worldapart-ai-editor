@@ -19,7 +19,7 @@ namespace WorldApartAI {
    var lines=new List<string>();
    lines.Add("检查范围：本地草稿、补丁文件和启用记录。不能据此确认游戏已加载或模型会遵循提示词。");
    lines.Add("");lines.Add("当前配置");
-   lines.Add("游戏版本："+(compatible?matchedGameVersion:"未匹配，请选择正确的游戏目录"));
+   lines.Add("游戏目录："+(gameLocated?"已定位":"请重新选择游戏目录"));
    lines.Add("游戏补丁草稿："+draft.Changes().Count+" 项未保存修改");
    lines.Add("启用记录："+(prefError!=null?"无法读取":enabled?"已启用（不代表游戏加载成功）":"未启用，请在退出游戏后保存游戏补丁"));
    if(prefError==null&&store.IsPackageDisabled())lines.Add("游戏已整体禁用编辑器设置包。退出游戏后保存游戏补丁，会重新启用此包；其他包的状态会保留。");
@@ -44,7 +44,7 @@ namespace WorldApartAI {
    lines.Add("");lines.Add("超时仍不一致");
    lines.Add("游戏自定义模型中大于 0 的超时值优先于表补丁。代理等待时间与游戏超时分别设置，先到期的一方会结束等待。");
    lines.Add("");lines.Add("找不到人物 / 游戏内工坊提示无法读取");
-   lines.Add("目录来自编辑器所匹配游戏版本的基础表；存档改名、动态生成名称和其他 Mod 新增角色不能仅凭名字定位。反馈时请附角色原名、称号、所在地点和游戏版本。");
+   lines.Add("人物目录来自游戏基础表。存档改名、动态生成名称和其他 Mod 新增角色不能仅凭名字定位。反馈时请附角色原名、称号、所在地点和游戏版本。");
    lines.Add("本作品含游戏外编辑器。请从工坊下载目录手动运行 WorldApart.AI.Editor.exe，再由编辑器保存补丁；不要把游戏内工坊对程序的提示当成编辑器已运行。仍无法启动时，请保留具体错误文字。");
    lines.Add("");lines.Add("与其他 Mod 共用");
    lines.Add("语音或其他 Mod 是否兼容，要看是否改动同一张表、同一字段或请求接口。尚未逐个验证，请附 Mod 名称与链接再核对。");

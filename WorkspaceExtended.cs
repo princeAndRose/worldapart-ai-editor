@@ -12,11 +12,20 @@ using System.Windows.Media.Imaging;
 namespace WorldApartAI {
  public static class Portraits {
   static ZipArchive zip;static Dictionary<string,string> index;static Dictionary<string,BitmapSource> cache=new Dictionary<string,BitmapSource>();static Queue<string> order=new Queue<string>();
+  static Dictionary<string,GameSprite> additions=new Dictionary<string,GameSprite>();
+  static Portraits(){
+   zip=new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("AIEditor.Portraits"),ZipArchiveMode.Read);
+   using(var sr=new StreamReader(zip.GetEntry("index.json").Open()))index=Json.Read<Dictionary<string,string>>(sr.ReadToEnd());
+  }
+  internal static void Load(GameAssets assets,Catalog catalog){
+   additions=GameSprite.Load(assets,catalog.Npcs.Select(n=>n.Portrait).Where(p=>!String.IsNullOrEmpty(p)&&!index.ContainsKey(p)));
+  }
   public static ImageSource Get(string path){
    if(String.IsNullOrEmpty(path))return null;
-   try{if(zip==null){zip=new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("AIEditor.Portraits"),ZipArchiveMode.Read);using(var sr=new StreamReader(zip.GetEntry("index.json").Open()))index=Json.Read<Dictionary<string,string>>(sr.ReadToEnd());}
-    BitmapSource found;if(cache.TryGetValue(path,out found))return found;string file;if(!index.TryGetValue(path,out file))return null;
-    using(var source=zip.GetEntry(file).Open())using(var bytes=new MemoryStream()){source.CopyTo(bytes);bytes.Position=0;var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.StreamSource=bytes;image.DecodePixelWidth=240;image.EndInit();image.Freeze();cache[path]=image;order.Enqueue(path);if(order.Count>96)cache.Remove(order.Dequeue());return image;}
+   try{
+    BitmapSource found;if(cache.TryGetValue(path,out found))return found;string file;GameSprite sprite;
+    if(!additions.TryGetValue(path,out sprite)&&!index.ContainsKey(path))return null;
+    using(var source=index.TryGetValue(path,out file)?zip.GetEntry(file).Open():new MemoryStream(sprite.Png()))using(var bytes=new MemoryStream()){source.CopyTo(bytes);bytes.Position=0;var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.StreamSource=bytes;image.DecodePixelWidth=240;image.EndInit();image.Freeze();cache[path]=image;order.Enqueue(path);if(order.Count>96)cache.Remove(order.Dequeue());return image;}
    }catch{return null;}
   }
  }

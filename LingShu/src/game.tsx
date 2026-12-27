@@ -15,7 +15,7 @@ import { person, library, type NPC, type GameField } from './data'
 import { Field, Header, Panel, PersonSelect, Portrait, Rule, useStudio } from './ui'
 
 type Status = {
-  version: string
+  located: boolean
   root: string
   enabled: boolean
   running: boolean
@@ -35,7 +35,7 @@ export async function copyNPC(n: NPC, lang = 'zh-Hans') {
   const get = (k: string) => values.find((e) => e.name === k)?.value || ''
   return person({
     npc: n.Id,
-    pendingOpening: library.localArt === false ? n.Id : undefined,
+    pendingOpening: (library.localOpenings ?? library.localArt) === false ? n.Id : undefined,
     lang,
     name: n.Name,
     title: n.Title || '',
@@ -512,6 +512,8 @@ export function Game() {
       const data = await call<Status>(type, { changes: [] })
       put(data)
       err('')
+      if (type === 'locate' && data.located && data.root !== s?.root)
+        toast('已定位游戏。重启灵枢后刷新人物、模板和立绘。')
       if (type === 'apply' || type === 'disable')
         toast(type === 'apply' ? '已写入游戏补丁' : '已停用游戏补丁')
     } catch (e) {
@@ -542,7 +544,7 @@ export function Game() {
               ? '请刷新状态'
               : s
                 ? s.enabled
-                  ? `补丁已启用 · ${s.version}`
+                  ? '补丁已启用'
                   : '补丁未启用'
                 : '正在读取状态…'}
           </div>
@@ -605,7 +607,11 @@ export function Game() {
         <div className="paper">
           <h2>游戏补丁</h2>
           {library.localArt === false && (
-            <p className="muted">当前使用头像。定位支持的游戏目录后，重启灵枢可读取对话立绘和开场白。</p>
+            <p className="muted">
+              {s?.located
+                ? '暂未读到立绘，当前使用头像。更新游戏或重新定位后，请重启灵枢。'
+                : '当前使用头像。定位游戏目录后，重启灵枢可读取对话立绘和开场白。'}
+            </p>
           )}
           {error && <p className="error">{error}</p>}
           {!s && error && (
@@ -616,7 +622,7 @@ export function Game() {
           {s && (
             <>
               <p>
-                {s.version || '尚未匹配版本'}　·　{s.enabled ? '已启用' : '未启用'}　
+                {s.located ? '已定位游戏目录' : '请选择游戏目录'}　·　{s.enabled ? '已启用' : '未启用'}　
                 {s.running ? '（游戏运行中）' : ''}
               </p>
               <p className="path">{s.root}</p>
@@ -632,7 +638,7 @@ export function Game() {
                 {(!s.enabled || !s.waitSynced) && (
                   <button
                     className="primary"
-                    disabled={busy || !s.version || s.running}
+                    disabled={busy || !s.located || s.running}
                     onClick={() => run('apply')}
                   >
                     {s.enabled ? '同步补丁' : '启用补丁'}

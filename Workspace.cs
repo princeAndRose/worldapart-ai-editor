@@ -26,20 +26,24 @@ namespace WorldApartAI {
   public override string ToString(){return Name+" / "+Subtitle;}
  }
  public sealed partial class Workspace {
-  Window window;Catalog catalog;Store store;DraftState draft;List<NpcRow> rows;Npc current;bool loading,compatible,gameRunning,enabled;string gameRoot="",settingsFile,message="",matchedGameVersion;string prefError;
+  Window window;Catalog catalog;Store store;DraftState draft;List<NpcRow> rows;Npc current;bool loading,gameLocated,gameRunning,enabled;string gameRoot="",settingsFile,message="";string prefError;
   DispatcherTimer timer;string activePage="Requests";Dictionary<string,FrameworkElement> pages;
   T Get<T>(string name)where T:class{return window.FindName(name)as T;}
   TextBlock Text(string name){return Get<TextBlock>(name);}Button Button(string name){return Get<Button>(name);}
   readonly string testHome;
   public Workspace(Catalog c,bool testMode,string proofRoot=null){
    testHome=proofRoot??Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ui-test-data");
-   catalog=c;
+   settingsFile=testMode?Path.Combine(testHome,"settings.json"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WorldApart.AI.Editor","settings.json");
+   DetectGame();
+   var assets=GameAssets.Open(gameRoot);
+   catalog=c=new GameTables(assets).Load(c);
+   Portraits.Load(assets,c);
    string modRoot=testMode?Path.Combine(testHome,Store.ModId):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"AppData","LocalLow","Nuverse","WorldApart","Mods",Store.ModId);
    store=new Store(modRoot,c,testMode?(IPrefs)new MemoryPrefs{Bytes=Encoding.UTF8.GetBytes(Store.Entry+"\0")}:new RealPrefs());draft=new DraftState(store);
    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("AIEditor.Workspace"))window=(Window)XamlReader.Load(stream);
    ApplyArtwork();
    if(testMode)window.Title+=" [交互测试]";
-   rows=c.Npcs.OrderBy(n=>n.Id).Select(n=>new NpcRow{Npc=n}).ToList();settingsFile=testMode?Path.Combine(testHome,"settings.json"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WorldApart.AI.Editor","settings.json");
+   rows=c.Npcs.OrderBy(n=>n.Id).Select(n=>new NpcRow{Npc=n}).ToList();
    pages=new Dictionary<string,FrameworkElement>{{"Studio",Get<FrameworkElement>("StudioPage")},{"Lore",Get<FrameworkElement>("LorePage")},{"Requests",Get<FrameworkElement>("RequestsPage")},{"Npc",Get<FrameworkElement>("NpcPage")},{"Settings",Get<FrameworkElement>("SettingsPage")},{"Plugins",Get<FrameworkElement>("PluginsPage")},{"Prompts",Get<FrameworkElement>("PromptsPage")}};
    foreach(var pair in pages){string name=pair.Key;Get<RadioButton>("Nav"+name).Checked+=delegate{Show(name);};}
    Get<TextBox>("TimeoutInput").Text=draft.TimeoutText;
@@ -55,7 +59,7 @@ namespace WorldApartAI {
    On("RestoreNpc",delegate{if(current!=null){SetNpcValue(NpcValue(true));FillNpc();message="已在草稿中恢复此字段原版，保存后生效。";Refresh();}});
    On("UndoNpc",delegate{if(current!=null){SetNpcValue(SavedNpcValue());FillNpc();Refresh();}});
    On("CheckEffect",CheckEffect);On("CheckNpcEffect",CheckEffect);On("SaveChanges",Save);On("ReviewChanges",Review);On("DiscardChanges",Discard);On("ChooseGame",ChooseGame);On("OpenMod",delegate{OpenFolder(store.Root);});On("OpenBackup",delegate{OpenFolder(Path.Combine(store.Root,"editor-backups"));});On("ExportDraft",Export);On("DisableMod",Disable);
-   DetectGame();InitializeExtended();InitializeStudio(testMode);Filter();Refresh();timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};timer.Tick+=delegate{Refresh();RefreshStudio();};timer.Start();
+   VerifyGame();InitializeExtended();InitializeStudio(testMode);Filter();Refresh();timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};timer.Tick+=delegate{Refresh();RefreshStudio();};timer.Start();
    window.Closed+=delegate{timer.Stop();};
    window.Closing+=delegate(object sender,CancelEventArgs e){if(draft.Changes().Count>0&&MessageBox.Show(window,"还有未保存的更改。放弃这些更改并退出？","未保存的更改",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)e.Cancel=true;};
    window.PreviewKeyDown+=delegate(object sender,KeyEventArgs e){if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S){e.Handled=true;if(activePage=="Lore")Guard(SaveLore);else if(activePage=="Requests"&&Get<TabControl>("ProviderTabs").SelectedIndex==0)Guard(SaveProxy);else if(activePage=="Studio")Guard(SaveListener);else if(activePage!="Plugins"&&Button("SaveChanges").IsEnabled)Guard(Save);}if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.F){e.Handled=true;Get<RadioButton>("NavNpc").IsChecked=true;Get<TextBox>(galleryVisible?"GallerySearch":"NpcSearch").Focus();Get<TextBox>(galleryVisible?"GallerySearch":"NpcSearch").SelectAll();}};
@@ -72,7 +76,7 @@ namespace WorldApartAI {
    int index=Array.IndexOf(new[]{"Studio","Requests","Npc","Prompts","Lore","Plugins","Settings"},name);
    Text("PageHeading").Text=Get<RadioButton>("Nav"+name).Content.ToString();
    Text("PageSeal").Text="卷\n"+"一二三四五六七"[index];
-   Text("PageNote").Text=new[]{"连接游戏与模型，查看每一轮对话的请求。","管理连接方案，调整模型参数和等待时间。","查找人物，编辑人设与对话风格。","编辑共用模板，保留游戏所需变量。","按对话内容补充人物、地点与往事。","管理本地规则与外部服务的访问权限。","检查游戏版本，管理补丁、预设与备份。"}[index];
+   Text("PageNote").Text=new[]{"连接游戏与模型，查看每一轮对话的请求。","管理连接方案，调整模型参数和等待时间。","查找人物，编辑人设与对话风格。","编辑共用模板，保留游戏所需变量。","按对话内容补充人物、地点与往事。","管理本地规则与外部服务的访问权限。","定位游戏目录，管理补丁、预设与备份。"}[index];
   }
   string Lang(){return new[]{"zh-Hans","zh-Hant","en-US"}[Math.Max(0,Get<ComboBox>("Language").SelectedIndex)];}
   void SetTimeout(int seconds){Get<TextBox>("TimeoutInput").Text=seconds.ToString();draft.SetTimeout(seconds.ToString());Refresh();}
@@ -93,9 +97,9 @@ namespace WorldApartAI {
    Text("ModState").Text=prefError!=null?"无法读取配置状态":enabled?"配置已启用":"配置未启用";
    Text("DraftStatus").Text=changes.Count==0?"游戏补丁 · 没有未保存修改":"游戏补丁草稿 · "+changes.Count+" 项更改";
    Button("ReviewChanges").IsEnabled=changes.Count>0;Button("DiscardChanges").IsEnabled=changes.Count>0;
-   Button("SaveChanges").IsEnabled=compatible&&!gameRunning&&prefError==null&&draft.TimeoutValid&&(changes.Count>0||!enabled);
+   Button("SaveChanges").IsEnabled=gameLocated&&!gameRunning&&prefError==null&&draft.TimeoutValid&&(changes.Count>0||!enabled);
    Button("SaveChanges").Content=changes.Count==0&&!enabled?"启用游戏补丁":"保存游戏补丁";Button("DisableMod").IsEnabled=enabled&&!gameRunning&&prefError==null;
-   Text("ActionHint").Text=!draft.TimeoutValid?"回复超时需要填写 30–1800 之间的整数。":!compatible?"游戏目录或版本不匹配，请在“安装与备份”中检查。":prefError!=null?prefError:gameRunning?"请完整退出游戏后保存。当前更改会留在编辑器中。":message.Length>0?message:"修改后保存，重新启动游戏生效。";
+   Text("ActionHint").Text=!draft.TimeoutValid?"回复超时需要填写 30–1800 之间的整数。":!gameLocated?"请在“安装与备份”中选择游戏目录。":prefError!=null?prefError:gameRunning?"请完整退出游戏后保存。当前更改会留在编辑器中。":message.Length>0?message:"修改后保存，重新启动游戏生效。";
    Text("TimeoutError").Visibility=draft.TimeoutValid?Visibility.Collapsed:Visibility.Visible;Text("TimeoutError").Text="请输入 30–1800 之间的整数。";
    int seconds;Text("TimeoutDuration").Text=Int32.TryParse(draft.TimeoutText,out seconds)&&draft.TimeoutValid?(seconds/60>0?seconds/60+" 分钟"+(seconds%60>0?" "+seconds%60+" 秒":""):seconds+" 秒"):"";
    if(current!=null){
@@ -107,21 +111,21 @@ namespace WorldApartAI {
   }
   void DetectGame(){
    try{if(File.Exists(settingsFile))gameRoot=Convert.ToString(Json.Obj(File.ReadAllText(settingsFile))["gameRoot"]);}catch{gameRoot="";}
-   if(String.IsNullOrEmpty(gameRoot)){var d=new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);while(d!=null){if(File.Exists(Path.Combine(d.FullName,"WorldApart.exe"))){gameRoot=d.FullName;break;}d=d.Parent;}}VerifyGame();
+   gameRoot=GameInstall.Discover(gameRoot);
   }
   void VerifyGame(){
-   matchedGameVersion=null;if(!String.IsNullOrEmpty(gameRoot)){string meta=Path.Combine(gameRoot,"WorldApart_Data","il2cpp_data","Metadata","global-metadata.dat");if(File.Exists(Path.Combine(gameRoot,"WorldApart.exe"))&&File.Exists(meta))matchedGameVersion=catalog.MatchVersion(Store.FileHash(meta));}
-   compatible=matchedGameVersion!=null;
-   Text("GamePath").Text=String.IsNullOrEmpty(gameRoot)?"尚未选择游戏目录":gameRoot;Text("VersionState").Text=compatible?"版本匹配 · "+matchedGameVersion:"需要选择匹配版本的游戏";Text("ModPath").Text=store.Root;
+   gameLocated=GameInstall.Found(gameRoot);
+   Text("GamePath").Text=String.IsNullOrEmpty(gameRoot)?"尚未选择游戏目录":gameRoot;Text("VersionState").Text=gameLocated?"已定位游戏目录":"请选择游戏目录";Text("ModPath").Text=store.Root;
   }
   void ChooseGame(){
    var dialog=new OpenFileDialog{Title="选择游戏目录中的 WorldApart.exe",Filter="不问凡尘|WorldApart.exe",CheckFileExists=true};
    if(Directory.Exists(gameRoot))dialog.InitialDirectory=gameRoot;if(dialog.ShowDialog(window)!=true)return;gameRoot=Path.GetDirectoryName(dialog.FileName);VerifyGame();
-   Directory.CreateDirectory(Path.GetDirectoryName(settingsFile));File.WriteAllText(settingsFile,Json.Write(new{gameRoot=gameRoot}),new UTF8Encoding(false));Refresh();
+   if(!gameLocated){Refresh();return;}
+   Directory.CreateDirectory(Path.GetDirectoryName(settingsFile));File.WriteAllText(settingsFile,Json.Write(new{gameRoot=gameRoot}),new UTF8Encoding(false));message="已定位游戏。重启编辑器后刷新人物与模板目录。";Refresh();
   }
   void Save(){
    if(!draft.TimeoutValid)throw new InvalidDataException("回复超时需要填写 30–1800 之间的整数。");
-   VerifyGame();if(!compatible)throw new InvalidOperationException("游戏版本不匹配，未写入文件。");store.Save(Running());draft.Accept();
+   VerifyGame();if(!gameLocated)throw new InvalidOperationException("请选择包含 WorldApart.exe 和 WorldApart_Data 的游戏目录。");store.Save(Running());draft.Accept();
    message="已保存并启用。下次启动游戏生效。";Filter();FillNpc();FillPrompt();Refresh();
   }
   void Discard(){
@@ -136,7 +140,7 @@ namespace WorldApartAI {
   void Export(){
    var dialog=new SaveFileDialog{Title="导出当前草稿",Filter="草稿 JSON|*.json",FileName="AI-编辑草稿-"+DateTime.Now.ToString("yyyyMMdd-HHmm")+".json"};
    if(dialog.ShowDialog(window)!=true)return;
-   File.WriteAllText(dialog.FileName,Json.Write(new{Format="WorldApart.AI.Editor.Draft",Version=1,GameVersion=matchedGameVersion??catalog.Version,Changes=draft.Changes()}),new UTF8Encoding(false));message="草稿已导出："+Path.GetFileName(dialog.FileName);Refresh();
+   File.WriteAllText(dialog.FileName,Json.Write(new{Format="WorldApart.AI.Editor.Draft",Version=1,CatalogVersion=catalog.Version,Changes=draft.Changes()}),new UTF8Encoding(false));message="草稿已导出："+Path.GetFileName(dialog.FileName);Refresh();
   }
   void Review(){
    var changes=draft.Changes();if(changes.Count==0)return;

@@ -8,11 +8,27 @@ namespace WorldApartAI {
   static void Assert(bool condition,string name){if(!condition)throw new Exception("FAIL: "+name);}
   static void Throws(Action a,string name){bool threw=false;try{a();}catch{threw=true;}Assert(threw,name);}
   public static void Run(string folder,Catalog catalog){
-   Assert(catalog.MatchVersion(catalog.MetadataHash)==catalog.Version,"current version accepted");
-   Assert(catalog.MatchVersion(new string('0',64))==null&&catalog.MatchVersion(null)==null,"unknown version rejected");
-   var migrationOnly=new Catalog{MetadataHash=catalog.MetadataHash,Version=catalog.Version,ImportVersions=new Dictionary<string,string>{{new string('0',64),"old fixture"}}};
-   Assert(migrationOnly.CanImport(new string('0',64))&&migrationOnly.MatchVersion(new string('0',64))==null&&!migrationOnly.CanImport(null),"preset migration permission does not mark old game compatible");
-   if(catalog.CompatibleVersions!=null)foreach(var pair in catalog.CompatibleVersions)Assert(catalog.MatchVersion(pair.Key.ToUpperInvariant())==pair.Value,"previous compatible version accepted");
+   string install=Path.Combine(folder,"installation-"+Guid.NewGuid().ToString("N"));
+   Directory.CreateDirectory(install);
+   File.WriteAllBytes(Path.Combine(install,"WorldApart.exe"),new byte[0]);
+   Assert(!GameInstall.Found(install)&&!GameInstall.Found(""),"incomplete game directory");
+   var meta=Directory.CreateDirectory(Path.Combine(install,"WorldApart_Data","il2cpp_data","Metadata"));
+   Assert(GameInstall.Found(install),"game found without metadata");
+   var path=Path.Combine(meta.FullName,"global-metadata.dat");
+   File.WriteAllText(path,"an unlisted build");
+   Assert(GameInstall.Found(install),"game found after a metadata change");
+   using(File.Open(path,FileMode.Open,FileAccess.Read,FileShare.None))
+    Assert(GameInstall.Found(install),"startup never opens the metadata file");
+   var package=Directory.CreateDirectory(Path.Combine(install,"WorldApart_Data","StreamingAssets","yoo","DefaultPackage"));
+   const string icon="assets/res/gui/atlas/avg/100000_idle.png";
+   var assets=new[]{icon,"assets/luban/data/tbnpcbasecfg.json","assets/luban/data/tbaiprompttemplate.json"};
+   File.WriteAllText(Path.Combine(package.FullName,"DefaultPackage_1.0.json"),Json.Write(new{
+    AssetList=assets.Select(a=>new{AssetPath=a,BundleID=0}).ToArray(),BundleList=new[]{new{FileHash="abcdef"}}}));
+   File.WriteAllBytes(Path.Combine(package.FullName,"abcdef.bundle"),new byte[]{1,2,3});
+   var source=GameAssets.Open(install);
+   Assert(source!=null&&File.Exists(source.Resolve(icon)),"resolve assets by path from manifest");
+   var fallback=new GameTables(source).Load(catalog);
+   Assert(fallback.Npcs==catalog.Npcs&&fallback.Prompts==catalog.Prompts&&GameSprite.Load(source,new[]{icon}).Count==0,"unsupported bundles leave editor usable");
    Directory.CreateDirectory(folder);string root=Path.Combine(folder,"mod-"+Guid.NewGuid().ToString("N"));
    var prefs=new MemoryPrefs{Bytes=Encoding.UTF8.GetBytes("other.mod:tables\0")};var store=new Store(root,catalog,prefs);int id=100000;
    string english=store.Style(id,"en-US",true);store.Seconds=300;store.SetStyle(id,"zh-Hans","验证：说话简洁，并用「客官」称呼对方。\n第二行保留。");

@@ -473,7 +473,7 @@ export function Details() {
         </label>
         <Tools />
         <Rule />
-        <p className="muted">灵枢 · 不问凡尘　1.0 玄漆影月版 · Preview 4</p>
+        <p className="muted">灵枢 · 不问凡尘　1.0 玄漆影月版 · Preview 5</p>
       </Panel>
     )
 

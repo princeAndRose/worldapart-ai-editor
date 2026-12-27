@@ -15,10 +15,6 @@ out = root / 'light'
 package = game / 'StreamingAssets/yoo/DefaultPackage'
 manifest = json.loads((package / 'DefaultPackage_1.0.json').read_text('utf-8-sig'))
 catalog = json.loads((editor / 'catalog.json').read_text('utf-8-sig'))
-metadata = game / 'il2cpp_data/Metadata/global-metadata.dat'
-if hashlib.sha256(metadata.read_bytes()).hexdigest() != catalog['MetadataHash']:
-    raise RuntimeError('Refresh catalog.json and portraits.zip for this installation first.')
-
 featured = (100000, 190012, 190102, 110031)
 index_file = out / 'library.json'
 assets = {a['AssetPath'].lower():a['BundleID'] for a in manifest['AssetList']}

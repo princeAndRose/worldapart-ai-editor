@@ -65,6 +65,7 @@ try {
   const log = readFileSync(join(cwd, 'verify-ok.txt'), 'utf8')
   assert.ok(
     log.includes('wait sync OK') &&
+      log.includes('no metadata') &&
       log.includes('PNG / lore OK') &&
       log.includes('external reply and rule OK'),
   )
